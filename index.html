@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>할 일 칸반보드</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --col: #ebecf0;
+    --card: #ffffff;
+    --text: #172b4d;
+    --muted: #6b778c;
+    --accent: #0c66e4;
+    --danger: #c9372c;
+    --border: #dfe1e6;
+    --shadow: 0 1px 2px rgba(9,30,66,.2);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 16px 24px; background: #fff; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { font-size: 20px; margin: 0 auto 0 0; }
+  input, textarea, select, button { font: inherit; color: inherit; }
+  .search {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; width: 220px;
+  }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: #fff;
+    padding: 8px 12px; border-radius: 6px;
+  }
+  button:hover { background: #f1f2f4; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #0055cc; }
+  button.danger { color: var(--danger); }
+
+  .board {
+    display: flex; gap: 16px; padding: 24px; overflow-x: auto; align-items: flex-start;
+    min-height: calc(100vh - 70px);
+  }
+  .column {
+    background: var(--col); border-radius: 10px; width: 300px; flex-shrink: 0;
+    display: flex; flex-direction: column; max-height: calc(100vh - 120px);
+  }
+  .column-header {
+    display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px;
+    font-weight: 600;
+  }
+  .column-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .column-header .count {
+    margin-left: auto; font-size: 12px; color: var(--muted);
+    background: rgba(9,30,66,.08); padding: 2px 8px; border-radius: 10px;
+  }
+  .cards {
+    flex: 1; overflow-y: auto; padding: 4px 10px; min-height: 60px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .cards.drag-over { background: rgba(12,102,228,.08); border-radius: 6px; }
+  .add-btn {
+    margin: 8px 10px 10px; text-align: left; background: transparent; border: none; color: var(--muted);
+  }
+  .add-btn:hover { background: rgba(9,30,66,.08); color: var(--text); }
+
+  .card {
+    background: var(--card); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow);
+    cursor: grab; border-left: 4px solid transparent; position: relative;
+  }
+  .card:hover { box-shadow: 0 2px 6px rgba(9,30,66,.25); }
+  .card.dragging { opacity: .4; }
+  .card.p-high { border-left-color: #e5484d; }
+  .card.p-mid  { border-left-color: #f5a524; }
+  .card.p-low  { border-left-color: #30a46c; }
+  .card-title { font-weight: 500; word-break: break-word; padding-right: 22px; }
+  .column[data-id="done"] .card-title { text-decoration: line-through; color: var(--muted); }
+  .card-desc {
+    font-size: 13px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; word-break: break-word;
+  }
+  .card-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+  .tag { padding: 2px 6px; border-radius: 4px; background: #f1f2f4; color: var(--muted); }
+  .tag.overdue { background: #ffeceb; color: var(--danger); }
+  .tag.today { background: #fff7d6; color: #946f00; }
+  .card .del {
+    position: absolute; top: 6px; right: 6px; border: none; background: transparent;
+    padding: 2px 6px; color: var(--muted); display: none;
+  }
+  .card:hover .del { display: block; }
+  .card .del:hover { color: var(--danger); background: #ffeceb; }
+
+  .drop-indicator { height: 3px; background: var(--accent); border-radius: 2px; }
+
+  /* 모달 */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(9,30,66,.5);
+    display: none; align-items: center; justify-content: center; z-index: 10;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 10px; padding: 20px; width: min(480px, 92vw);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal h2 { margin: 0; font-size: 18px; }
+  .modal label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .modal input, .modal textarea, .modal select {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  }
+  .modal textarea { min-height: 90px; resize: vertical; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .modal-actions .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 할 일 칸반보드</h1>
+  <input class="search" id="search" type="search" placeholder="검색…">
+  <button id="exportBtn" title="JSON 파일로 백업">내보내기</button>
+  <button id="importBtn" title="JSON 백업 파일 불러오기">가져오기</button>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</header>
+
+<main class="board" id="board"></main>
+
+<div class="modal-bg" id="modalBg">
+  <form class="modal" id="form">
+    <h2 id="modalTitle">새 할 일</h2>
+    <label>제목
+      <input id="fTitle" required maxlength="200" autocomplete="off">
+    </label>
+    <label>설명
+      <textarea id="fDesc"></textarea>
+    </label>
+    <div class="row">
+      <label>우선순위
+        <select id="fPriority">
+          <option value="">없음</option>
+          <option value="high">높음</option>
+          <option value="mid">보통</option>
+          <option value="low">낮음</option>
+        </select>
+      </label>
+      <label>마감일
+        <input id="fDue" type="date">
+      </label>
+    </div>
+    <label>상태
+      <select id="fColumn"></select>
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="danger" id="deleteBtn">삭제</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelBtn">취소</button>
+      <button type="submit" class="primary">저장</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const STORAGE_KEY = 'kanban-todo-v1';
+const COLUMNS = [
+  { id: 'todo',  name: '할 일',   color: '#8590a2' },
+  { id: 'doing', name: '진행 중', color: '#0c66e4' },
+  { id: 'done',  name: '완료',    color: '#30a46c' },
+];
+const PRIORITY_LABEL = { high: '높음', mid: '보통', low: '낮음' };
+
+let tasks = load();
+let editingId = null;
+let draggingId = null;
+let filter = '';
+
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(data)) return data;
+  } catch {}
+  return [
+    { id: uid(), title: '칸반보드 사용해보기', desc: '카드를 드래그해서 다른 열로 옮겨보세요.\n카드를 클릭하면 수정할 수 있어요.', priority: 'mid', due: '', column: 'todo' },
+    { id: uid(), title: '새 할 일 추가하기', desc: '각 열 아래의 "+ 카드 추가"를 눌러보세요.', priority: 'low', due: '', column: 'todo' },
+  ];
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+  catch (e) { console.warn('저장 실패 (localStorage 사용 불가):', e); }
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+/* ---------- 렌더링 ---------- */
+const board = document.getElementById('board');
+
+function render() {
+  board.innerHTML = '';
+  const q = filter.trim().toLowerCase();
+  const today = todayStr();
+
+  for (const col of COLUMNS) {
+    const colTasks = tasks.filter(t => t.column === col.id);
+    const visible = q ? colTasks.filter(t => (t.title + ' ' + t.desc).toLowerCase().includes(q)) : colTasks;
+
+    const colEl = document.createElement('section');
+    colEl.className = 'column';
+    colEl.dataset.id = col.id;
+    colEl.innerHTML = `
+      <div class="column-header">
+        <span class="dot" style="background:${col.color}"></span>
+        <span>${col.name}</span>
+        <span class="count">${colTasks.length}</span>
+      </div>
+      <div class="cards"></div>
+      <button class="add-btn">+ 카드 추가</button>`;
+    const list = colEl.querySelector('.cards');
+
+    for (const t of visible) {
+      const card = document.createElement('div');
+      card.className = 'card' + (t.priority ? ' p-' + t.priority : '');
+      card.draggable = true;
+      card.dataset.id = t.id;
+
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent = t.title;
+      card.appendChild(title);
+
+      if (t.desc) {
+        const desc = document.createElement('div');
+        desc.className = 'card-desc';
+        desc.textContent = t.desc.length > 120 ? t.desc.slice(0, 120) + '…' : t.desc;
+        card.appendChild(desc);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'card-meta';
+      if (t.priority) meta.innerHTML += `<span class="tag">우선순위: ${PRIORITY_LABEL[t.priority]}</span>`;
+      if (t.due) {
+        let cls = 'tag', label = '📅 ' + t.due;
+        if (t.column !== 'done') {
+          if (t.due < today) { cls += ' overdue'; label += ' (지남)'; }
+          else if (t.due === today) { cls += ' today'; label += ' (오늘)'; }
+        }
+        meta.innerHTML += `<span class="${cls}">${label}</span>`;
+      }
+      if (meta.innerHTML) card.appendChild(meta);
+
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.title = '삭제';
+      del.textContent = '✕';
+      del.addEventListener('click', e => {
+        e.stopPropagation();
+        if (confirm(`"${t.title}" 카드를 삭제할까요?`)) removeTask(t.id);
+      });
+      card.appendChild(del);
+
+      card.addEventListener('click', () => openModal(t.id));
+      card.addEventListener('dragstart', e => {
+        draggingId = t.id;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', t.id);
+        requestAnimationFrame(() => card.classList.add('dragging'));
+      });
+      card.addEventListener('dragend', () => {
+        draggingId = null;
+        card.classList.remove('dragging');
+        clearIndicators();
+      });
+      list.appendChild(card);
+    }
+
+    setupDropZone(list, col.id);
+    colEl.querySelector('.add-btn').addEventListener('click', () => openModal(null, col.id));
+    board.appendChild(colEl);
+  }
+}
+
+/* ---------- 드래그 앤 드롭 ---------- */
+function clearIndicators() {
+  document.querySelectorAll('.drop-indicator').forEach(el => el.remove());
+  document.querySelectorAll('.cards.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+function getAfterCard(list, y) {
+  const cards = [...list.querySelectorAll('.card:not(.dragging)')];
+  for (const c of cards) {
+    const box = c.getBoundingClientRect();
+    if (y < box.top + box.height / 2) return c;
+  }
+  return null;
+}
+function setupDropZone(list, columnId) {
+  list.addEventListener('dragover', e => {
+    if (!draggingId) return;
+    e.preventDefault();
+    clearIndicators();
+    list.classList.add('drag-over');
+    const after = getAfterCard(list, e.clientY);
+    const ind = document.createElement('div');
+    ind.className = 'drop-indicator';
+    after ? list.insertBefore(ind, after) : list.appendChild(ind);
+  });
+  list.addEventListener('dragleave', e => {
+    if (!list.contains(e.relatedTarget)) clearIndicators();
+  });
+  list.addEventListener('drop', e => {
+    e.preventDefault();
+    const id = draggingId;
+    if (!id) return;
+    const after = getAfterCard(list, e.clientY);
+    clearIndicators();
+    moveTask(id, columnId, after ? after.dataset.id : null);
+  });
+}
+function moveTask(id, columnId, beforeId) {
+  const idx = tasks.findIndex(t => t.id === id);
+  if (idx < 0) return;
+  const [task] = tasks.splice(idx, 1);
+  task.column = columnId;
+  if (beforeId) {
+    const bIdx = tasks.findIndex(t => t.id === beforeId);
+    tasks.splice(bIdx, 0, task);
+  } else {
+    // 해당 열의 마지막 카드 뒤에 넣기
+    let lastIdx = -1;
+    tasks.forEach((t, i) => { if (t.column === columnId) lastIdx = i; });
+    tasks.splice(lastIdx + 1, 0, task);
+  }
+  save(); render();
+}
+
+/* ---------- 모달 (추가/수정) ---------- */
+const modalBg = document.getElementById('modalBg');
+const form = document.getElementById('form');
+const fTitle = document.getElementById('fTitle');
+const fDesc = document.getElementById('fDesc');
+const fPriority = document.getElementById('fPriority');
+const fDue = document.getElementById('fDue');
+const fColumn = document.getElementById('fColumn');
+const deleteBtn = document.getElementById('deleteBtn');
+
+fColumn.innerHTML = COLUMNS.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+function openModal(id, columnId = 'todo') {
+  editingId = id;
+  const t = id ? tasks.find(x => x.id === id) : null;
+  document.getElementById('modalTitle').textContent = t ? '할 일 수정' : '새 할 일';
+  fTitle.value = t ? t.title : '';
+  fDesc.value = t ? t.desc : '';
+  fPriority.value = t ? t.priority : '';
+  fDue.value = t ? t.due : '';
+  fColumn.value = t ? t.column : columnId;
+  deleteBtn.style.display = t ? '' : 'none';
+  modalBg.classList.add('open');
+  setTimeout(() => fTitle.focus(), 0);
+}
+function closeModal() { modalBg.classList.remove('open'); editingId = null; }
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const data = {
+    title: fTitle.value.trim(),
+    desc: fDesc.value.trim(),
+    priority: fPriority.value,
+    due: fDue.value,
+    column: fColumn.value,
+  };
+  if (!data.title) return;
+  if (editingId) {
+    const t = tasks.find(x => x.id === editingId);
+    const columnChanged = t.column !== data.column;
+    Object.assign(t, data);
+    if (columnChanged) { tasks = tasks.filter(x => x !== t); tasks.push(t); }
+  } else {
+    tasks.push({ id: uid(), ...data });
+  }
+  save(); closeModal(); render();
+});
+deleteBtn.addEventListener('click', () => {
+  const t = tasks.find(x => x.id === editingId);
+  if (t && confirm(`"${t.title}" 카드를 삭제할까요?`)) { removeTask(t.id); closeModal(); }
+});
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+modalBg.addEventListener('mousedown', e => { if (e.target === modalBg) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalBg.classList.contains('open')) closeModal();
+});
+
+function removeTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render();
+}
+
+/* ---------- 검색 ---------- */
+document.getElementById('search').addEventListener('input', e => { filter = e.target.value; render(); });
+
+/* ---------- 내보내기 / 가져오기 ---------- */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kanban-backup-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+const importFile = document.getElementById('importFile');
+document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  const file = importFile.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data)) throw new Error();
+    const valid = data.filter(t => t && typeof t.title === 'string')
+      .map(t => ({
+        id: t.id || uid(),
+        title: t.title,
+        desc: t.desc || '',
+        priority: ['high','mid','low'].includes(t.priority) ? t.priority : '',
+        due: t.due || '',
+        column: COLUMNS.some(c => c.id === t.column) ? t.column : 'todo',
+      }));
+    if (confirm(`${valid.length}개의 카드를 불러옵니다. 현재 보드를 덮어쓸까요?`)) {
+      tasks = valid; save(); render();
+    }
+  } catch {
+    alert('올바른 백업 파일이 아닙니다.');
+  }
+  importFile.value = '';
+});
+
+render();
+</script>
+</body>
+</html>
