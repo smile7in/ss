@@ -118,7 +118,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       <section class="card">
         <div class="head"><h2>단지별 시세</h2><span class="muted" id="count"></span></div>
         <div class="row" id="prices"><span class="lbl">가격대</span></div>
-        <label for="q">단지 이름으로 찾기<input id="q" type="search" autocomplete="off" placeholder="예: 롯데캐슬"></label>
+        <label for="q">단지 이름으로 찾기 (모든 지역과 평형에서 찾아요)<input id="q" type="search" autocomplete="off" placeholder="예: 롯데캐슬, 성내 파라디아"></label>
         <div class="scroll"><table id="list"><thead><tr><th>단지</th><th>전용면적</th><th>중간값</th><th>거래</th></tr></thead><tbody></tbody></table></div>
         <button class="chip more" id="more">더 보기</button>
       </section>
@@ -195,7 +195,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
 
   const chips = (box, items, key) => items.forEach(([value, label]) => {
     const b = el('button', label, { className: 'chip', type: 'button' });
-    b.onclick = () => { Object.assign(state, { [key]: value, sel: null, shown: STEP }, key === 'region' ? { dong: '' } : {}); draw(); };
+    b.onclick = () => { Object.assign(state, { [key]: value, sel: null, shown: STEP }, key === 'region' ? { dong: '' } : {}); if (key !== 'price') clearSearch(); draw(); };
     b.sync = () => b.setAttribute('aria-pressed', state[key] === value);
     box.append(b);
   });
@@ -213,11 +213,27 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     $('dong').value = state.dong;
   }
 
+  // 신고된 단지 이름에는 동네 이름이 없을 때가 많아 '성내파라디아', '강동구 성내동 파라디아'처럼 붙여 써도 찾습니다
+  const plain = t => t.replace(/\s/g, '').toLowerCase();
+  const searchWords = () => {
+    const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const named = words.map(w => w.replace(/아파트$/, '')).filter(Boolean);
+    return named.length ? named : words;
+  };
+  function matches(h, words) {
+    const name = plain(h.n), gu = h.g.split(' ').pop();
+    const dongs = [h.d, h.d.replace(/동$/, '')], gus = [plain(h.g), gu, gu.replace(/[구시]$/, '')];
+    const texts = [name + h.d, ...[...dongs, ...gus, ...gus.flatMap(g => dongs.map(d => g + d))].map(where => where + name)];
+    return words.every(w => texts.some(t => t.includes(w)));
+  }
+  function clearSearch() { state.q = ''; $('q').value = ''; }
+
+  // 단지 이름을 넣으면 위에서 고른 지역군, 동네, 평형과 상관없이 전체에서 찾습니다
   function filtered() {
-    const [, lo, hi] = PRICES[state.price], q = state.q.trim().replace(/\s/g, '').toLowerCase();
-    return inGroup().filter(h => {
+    const [, lo, hi] = PRICES[state.price], words = searchWords();
+    return (words.length ? D.homes.filter(h => matches(h, words)) : inGroup()).filter(h => {
       const p = priceOf(h);
-      return (p > lo || !lo) && p <= hi && (h.n + h.d).replace(/\s/g, '').toLowerCase().includes(q);
+      return (p > lo || !lo) && p <= hi;
     });
   }
 
@@ -295,24 +311,26 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   }
 
   function drawList() {
-    const list = filtered(), body = $('list').tBodies[0];
+    const list = filtered(), body = $('list').tBodies[0], searching = searchWords().length > 0;
     const sel = list.find(h => id(h) === state.sel) || list[0];
-    $('count').textContent = `최근 1년 안에 거래된 ${list.length.toLocaleString('ko-KR')}개 · 최근 6개월 기준, 거래 많은 순`;
+    $('count').textContent = (searching ? '모든 지역과 평형에서 찾은 ' : '최근 1년 안에 거래된 ') + `${list.length.toLocaleString('ko-KR')}개 · 최근 6개월 기준, 거래 많은 순`;
     body.replaceChildren(...list.slice(0, state.shown).map(h => {
       const name = el('td'), b = el('button', h.n, { className: 'link', type: 'button' });
       b.onclick = () => {
-        state.sel = id(h); drawList();
+        state.sel = id(h);
+        // 다른 지역군이나 평형의 단지를 찾아 누르면 위쪽 요약과 추이도 그 단지에 맞춥니다
+        if (h.r !== state.region || h.b !== state.size || (state.dong && state.dong !== h.d)) { Object.assign(state, { region: h.r, size: h.b, dong: '' }); draw(); } else drawList();
         if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ block: 'start' });
       };
       const count = mine.filter(x => x.home === id(h)).length;
-      name.append(b, ...(count ? [el('span', '매물 ' + count, { className: 'badge' })] : []), el('div', h.d + (h.y ? ' · ' + h.y + '년' : ''), { className: 'muted' }));
+      name.append(b, ...(count ? [el('span', '매물 ' + count, { className: 'badge' })] : []), el('div', (searching ? h.g + ' ' : '') + h.d + (h.y ? ' · ' + h.y + '년' : ''), { className: 'muted' }));
       const size = el('td', h.a + '㎡');
       size.append(el('div', '공급 약 ' + h.p + '평', { className: 'muted' }));
       const row = tr([name, size, h.m == null ? '거래 없음' : won(h.m), h.c + '건']);
       row.className = h === sel ? 'on' : '';
       return row;
     }));
-    if (!list.length) body.append(tr([el('td', '조건에 맞는 단지가 없어요. 동네나 가격대를 전체로 바꾸거나 다른 평형을 골라 보세요.', { colSpan: 4 })]));
+    if (!list.length) body.append(tr([el('td', searching ? '찾는 단지가 없어요. 이름을 짧게 넣거나 가격대를 전체로 바꿔 보세요. 최근 1년 안에 거래된 단지만 나와요.' : '조건에 맞는 단지가 없어요. 동네나 가격대를 전체로 바꾸거나 다른 평형을 골라 보세요.', { colSpan: 4 })]));
     $('more').hidden = list.length <= state.shown;
     drawDetail(sel);
   }
@@ -470,7 +488,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     chips($('regions'), D.regions.map(r => [r.id, r.name]), 'region');
     chips($('sizes'), SIZES.map((s, i) => [i, s]), 'size');
     chips($('prices'), PRICES.map((p, i) => [i, p[0]]), 'price');
-    $('dong').onchange = e => { Object.assign(state, { dong: e.target.value, sel: null, shown: STEP }); draw(); };
+    $('dong').onchange = e => { Object.assign(state, { dong: e.target.value, sel: null, shown: STEP }); clearSearch(); draw(); };
     $('q').value = state.q;
     fillForm();
     FIELDS.forEach(k => { $(k).oninput = e => { state[k] = e.target.value; if (k === 'bid') drawResult(homes.get(state.formFor)); }; });
@@ -480,7 +498,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       const { id, ...body } = removed;
       try { await store.set(id, body); $('undo').hidden = true; } catch { info(SAVE_FAIL); }
     };
-    $('q').oninput = e => { state.q = e.target.value; state.shown = STEP; drawList(); };
+    $('q').oninput = e => { state.q = e.target.value; state.sel = null; state.shown = STEP; drawList(); };
     $('more').onclick = () => { state.shown += STEP; drawList(); };
     draw();
     let width = $('svg').clientWidth;
