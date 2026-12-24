@@ -9,7 +9,13 @@
 코딩 경험이 없는 정책 담당자다. 설명은 쉬운 한국어로, 전문 용어는 풀어서 한다.
 한 번에 기능 하나만 만들고, 만든 뒤에는 실행 방법과 확인할 점을 알려 준다.
 
-## 기술
+## 기술: 인터넷 버전 (`web/`, 앞으로 만드는 곳)
+- React(Next.js)와 TypeScript로 만들고 Vercel에 띄운다. 로그인·저장·검색은 Supabase를 쓴다
+- 페이지 전체를 새로고침하지 않고 바뀐 부분만 갱신한다
+- 로그인을 붙이기 전에는 자료 올리기를 열지 않는다
+- API 키와 Supabase 비밀 키는 서버에서만 쓰고, 화면 코드나 GitHub에 넣지 않는다
+
+## 기술: 내 PC 버전 (`app.py`, 지우지 않고 남겨 둔다)
 - Python 3.11+, 화면은 Streamlit (`app.py`)
 - AI 호출은 `core/ai_client.py` 한 곳에서만 한다 (Claude API, 키는 `.env`의 `ANTHROPIC_API_KEY`)
 - 파일 읽기는 `core/readers.py` (hwpx, xlsx, pdf, docx, txt, 녹음)
