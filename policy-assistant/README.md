@@ -20,7 +20,7 @@
 | `docs/design/` | 화면 시안(결과 대시보드, 4단계 진행: 주제 → 자료 → 판단 기준 → 결과) |
 | `docs/first-requests.md` | Claude Code에 순서대로 넣을 요청문 |
 | `CLAUDE.md` | Claude Code가 이 저장소에서 지켜야 할 규칙 |
-| `web/` | 인터넷 버전(React·Next.js, Vercel용) – 4단계 화면까지 있음. 로그인·저장·AI는 아직 없음 |
+| `web/` | 인터넷 버전(React·Next.js, Vercel용) – 4단계 화면과 로그인까지 있음. 저장·AI는 아직 없음 |
 | `app.py` | 내 PC 버전 실행 화면(Streamlit) – 4단계 화면과 내 자료 올리기까지 있음. AI 연결 전이라 결과는 예시로 나옴 |
 | `modules/`, `core/` | 기능 코드가 들어갈 자리 |
 | `templates/` | 기관 양식(hwpx)과 판단 기준을 넣는 곳 |
@@ -37,6 +37,9 @@ npm run dev
 ```
 
 브라우저에서 http://localhost:3000 을 열어요.
+
+로그인을 쓰려면 `web/.env.example`을 `web/.env.local`로 복사해 Supabase 주소와 공개 키를 넣어요. 값이 없으면 로그인 없이 예시 화면만 보여요.
+Vercel에서는 같은 이름의 환경 변수(Environment Variables)에 넣고 다시 배포해요.
 
 ## 내 PC 버전 실행해 보기 (`app.py`)
 

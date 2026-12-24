@@ -100,3 +100,9 @@ dd { margin: 0; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { padding: 18px 16px; }
 }
+
+.page.narrow { max-width: 420px; padding-top: 12vh; }
+input { width: 100%; font: inherit; color: inherit; padding: 11px 14px; border: 1px solid var(--line-strong); border-radius: 10px; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px; }
+.top form { display: flex; align-items: center; gap: 10px; }
+.button.small { padding: 6px 12px; font-size: 13px; }
