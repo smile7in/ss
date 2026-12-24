@@ -1,14 +1,42 @@
-import { OUTPUTS, type Plan } from "@/lib/plan";
+import { useState } from "react";
+import { OUTPUTS, TOPIC_QUESTIONS, type Plan } from "@/lib/plan";
 import { SAMPLE } from "@/lib/sample";
 
+/** 아직 AI가 없다. 예시와 같은 질문일 때만 예시를 바로 보여 주고, 다른 질문이면 결과가 없다고 먼저 알린다. */
 export default function ResultStep({ plan, onImprove }: { plan: Plan; onImprove: () => void }) {
+  const [open, setOpen] = useState(plan.question.trim() === TOPIC_QUESTIONS[SAMPLE.topic]);
   return (
     <>
-      <p className="notice warn">
-        <b>예시 화면이에요.</b> 아직 AI가 연결되지 않아, 앞에서 고른 내용과 관계없이 ‘{SAMPLE.topic}’ 예시가
-        나와요. 예시 속 ‘내 자료’는 가상이에요.
-      </p>
       <Chosen plan={plan} />
+      {open ? (
+        <div className="example">
+          <p className="notice warn">
+            <b>여기부터는 내 질문의 결과가 아니라 예시예요.</b> 아직 AI가 연결되지 않아 자료를 찾지 않았어요.
+            미리 넣어 둔 ‘{SAMPLE.topic}’ 예시로 화면 모양만 보여 드려요. 예시 속 ‘내 자료’는 가상이에요.
+          </p>
+          <Example onImprove={onImprove} />
+        </div>
+      ) : (
+        <section className="card">
+          <h2>이 질문의 결과는 아직 없어요</h2>
+          <p>
+            AI가 아직 연결되지 않아 자료를 찾거나 정리하지 못해요. AI를 연결하면 위에서 정한 내용으로 결과가
+            여기에 나와요.
+          </p>
+          <div>
+            <button className="button" onClick={() => setOpen(true)}>
+              ‘{SAMPLE.topic}’ 예시로 화면 모양 보기
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Example({ onImprove }: { onImprove: () => void }) {
+  return (
+    <>
       <section className="head">
         <p className="sub">결론(예시) · {SAMPLE.topic}</p>
         <strong>{SAMPLE.conclusion}</strong>

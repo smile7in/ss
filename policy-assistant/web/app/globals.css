@@ -106,3 +106,6 @@ input { width: 100%; font: inherit; color: inherit; padding: 11px 14px; border: 
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px; }
 .top form { display: flex; align-items: center; gap: 10px; }
 .button.small { padding: 6px 12px; font-size: 13px; }
+
+/* 내 결과로 오해하지 않도록 예시 전체를 점선으로 감싼다 */
+.example { display: flex; flex-direction: column; gap: 16px; border: 2px dashed #d97706; border-radius: 18px; padding: 14px; }

@@ -284,10 +284,6 @@ def html(body):
 
 
 def result_step(answers):
-    st.warning(
-        f"**예시 화면이에요.** 아직 AI가 연결되지 않아, 앞에서 고른 내용과 관계없이 "
-        f"‘{sample.TOPIC}’ 예시가 나와요. 예시 속 ‘내 자료’는 가상이에요."
-    )
     st.markdown("**내가 정한 내용**")
     levels = [f"{name} {level}" for name, level in answers["levels"].items() if level != "제외"]
     chosen = [
@@ -297,6 +293,16 @@ def result_step(answers):
         ("판단 기준", ", ".join(levels) or "없음"),
     ]
     html('<div class="panel">' + "".join(f"<div><b>{k}</b> · {escape(v)}</div>" for k, v in chosen) + "</div>")
+
+    # 예시와 다른 질문이면 예시를 바로 보여 주지 않는다. 내 결과로 오해할 수 있다.
+    if answers["question"].strip() != TOPICS[sample.TOPIC]:
+        st.info("**이 질문의 결과는 아직 없어요.** AI가 연결되지 않아 자료를 찾거나 정리하지 못해요.")
+        if not st.toggle(f"‘{sample.TOPIC}’ 예시로 화면 모양 보기", key="show_example"):
+            return
+    st.warning(
+        "**여기부터는 내 질문의 결과가 아니라 예시예요.** 아직 AI가 연결되지 않아 자료를 찾지 않았어요. "
+        f"미리 넣어 둔 ‘{sample.TOPIC}’ 예시로 화면 모양만 보여 드려요. 예시 속 ‘내 자료’는 가상이에요."
+    )
 
     html(f'<div class="head"><div class="sub">결론(예시) · {sample.TOPIC}</div>'
          f'<div class="main">{sample.CONCLUSION}</div></div>')
