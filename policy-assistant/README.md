@@ -20,7 +20,7 @@
 | `docs/design/` | 화면 시안(결과 대시보드, 4단계 진행: 주제 → 자료 → 판단 기준 → 결과) |
 | `docs/first-requests.md` | Claude Code에 순서대로 넣을 요청문 |
 | `CLAUDE.md` | Claude Code가 이 저장소에서 지켜야 할 규칙 |
-| `app.py` | 실행 화면(Streamlit) – 지금은 4단계 화면 뼈대만 있음 |
+| `app.py` | 실행 화면(Streamlit) – 4단계 화면까지 있음. AI 연결 전이라 결과는 예시로 나옴 |
 | `modules/`, `core/` | 기능 코드가 들어갈 자리 |
 | `templates/` | 기관 양식(hwpx)과 판단 기준을 넣는 곳 |
 | `projects/` | 사업별 업무 자료와 결과물 (GitHub에 올라가지 않음) |
@@ -35,7 +35,7 @@ copy .env.example .env      # Mac: cp .env.example .env  → 파일 안에 API �
 streamlit run app.py
 ```
 
-브라우저가 열리면 4단계 화면 뼈대를 눌러 볼 수 있어요.
+브라우저가 열리면 4단계 화면을 눌러 볼 수 있어요. 아직 AI를 연결하지 않아 4단계에는 예시 결과가 나와요.
 
 ## 보안 원칙
 

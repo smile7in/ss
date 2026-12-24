@@ -1,0 +1,18 @@
+# 정책랩 화면 설정
+
+[server]
+address = "localhost"      # 이 컴퓨터에서만 열린다
+
+[browser]
+gatherUsageStats = false   # 사용 통계를 외부로 보내지 않는다
+
+[client]
+toolbarMode = "minimal"    # 쓰지 않는 메뉴(Deploy 등)를 숨긴다
+
+[theme]
+base = "light"
+primaryColor = "#1e3a8a"
+backgroundColor = "#f3f4f6"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#111827"
+borderColor = "#d1d5db"
