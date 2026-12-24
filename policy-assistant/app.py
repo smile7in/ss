@@ -1,13 +1,16 @@
 """정책랩 실행 화면.
 
 실행: streamlit run app.py
-지금은 4단계 화면만 있다. 기능은 docs/first-requests.md 순서대로 붙인다.
+4단계 화면과 내 자료 아카이브까지 있다. 나머지 기능은 docs/first-requests.md 순서대로 붙인다.
 화면 기준은 docs/design/Wizard.dc.html이다.
 """
+from datetime import date
 from html import escape
 
 import streamlit as st
 
+from core.readers import FILE_TYPES, ReadError
+from modules import archive
 from modules import sample_result as sample
 
 STEPS = ["주제 정하기", "자료 고르기", "판단 기준", "결과 보기"]
@@ -19,7 +22,7 @@ TOPICS = {
     "청년 일자리": "청년이 원하는 일자리를 찾게 하려면 무엇이 필요할까?",
     "청년 마음건강": "청년의 마음건강을 돌보려면 무엇이 필요할까?",
 }
-MY_DATA = ["회의록", "녹음파일", "인터뷰", "컨설팅 자료", "현장점검 보고서"]
+MY_DATA = archive.CATEGORIES
 WEB_DATA = ["지자체(시·군·구) 정책", "광역(시·도) 정책", "중앙정부 정책", "해외사례", "연구·논문"]
 PERIODS = ["최근 3년", "최근 5년", "제한 없음"]
 CRITERIA = {
@@ -30,6 +33,7 @@ CRITERIA = {
     "지속된 기간": ("하", "몇 년째 이어졌나"),
 }
 LEVELS = {"상": "high", "중": "mid", "하": "low", "제외": "off"}  # 값은 색을 정하는 CSS 이름
+AUTO = "파일 이름을 보고 자동으로"
 OUTPUTS = ["정책제언", "기획안 초안", "회의 결과 보고", "회의 안내 문자·메일", "발표자료"]
 
 CSS = """
@@ -160,6 +164,105 @@ def data_step(answers):
         st.caption(f"선택한 자료 {count}종")
     else:
         st.warning("자료를 한 가지 이상 골라 주세요.")
+    st.divider()
+    archive_section(answers)
+
+
+def archive_section(answers):
+    st.markdown("#### 내 자료 올리기")
+    st.caption("올린 파일은 이 컴퓨터의 projects 폴더에만 저장되고, GitHub에는 올라가지 않아요.")
+    with st.form("upload", clear_on_submit=True, border=False):
+        st.file_uploader("파일 고르기 (hwpx, pdf, docx, txt · 여러 개 가능)", type=FILE_TYPES,
+                         accept_multiple_files=True, key="upload_files",
+                         help="예전 한글 파일(hwp)은 한글에서 hwpx로 다시 저장해서 올려 주세요.")
+        st.selectbox("분류", [AUTO] + MY_DATA, key="upload_category")
+        st.form_submit_button("아카이브에 넣기", type="primary", on_click=add_files)
+    for kind, message in st.session_state.pop("upload_messages", []):
+        getattr(st, kind)(message)
+
+    items = archive.items()
+    st.markdown(f"#### 내 아카이브 ({len(items)}개)")
+    if not items:
+        st.caption("아직 넣은 자료가 없어요.")
+        return
+    ready = sum(item["분류"] in answers["my_data"] for item in items)
+    st.caption(f"위에서 고른 분류에 들어 있는 파일은 {ready}개예요. 표의 칸을 두 번 누르면 고칠 수 있어요.")
+    archive_table(items)
+    with st.expander("파일 내용 보기 · 아카이브에서 빼기"):
+        names = {item["id"]: item["이름"] for item in items}
+        chosen = st.selectbox("파일", list(names), format_func=names.get, key="archive_chosen")
+        text = archive.text_of(chosen)
+        st.text_area("프로그램이 읽은 내용 (앞부분)", text[:3000], height=220, disabled=True, key=f"text_{chosen}")
+        st.button("휴지통으로 옮기기", on_click=trash_file, args=(chosen, names[chosen]))
+
+
+def archive_table(items):
+    rows = [{"이름": item["이름"], **{name: item[name] for name in archive.EDITABLE}, "글자 수": item["글자 수"]}
+            for item in items]
+    for row in rows:
+        row["자료 날짜"] = date.fromisoformat(row["자료 날짜"]) if row["자료 날짜"] else None
+    # 고치거나 넣고 뺄 때마다 key를 바꿔, 이전 수정 내용이 다른 줄에 적용되지 않게 한다
+    key = f"archive_table_{st.session_state.get('table_version', 0)}"
+    st.data_editor(
+        rows, key=key, hide_index=True, placeholder="", width="stretch", disabled=["이름", "글자 수"],
+        on_change=save_table, args=(key, [item["id"] for item in items]),
+        column_config={
+            "분류": st.column_config.SelectboxColumn(options=MY_DATA, required=True),
+            "분야": st.column_config.SelectboxColumn(options=archive.FIELDS),
+            "자료 날짜": st.column_config.DateColumn(format="YYYY-MM-DD"),
+        })
+
+
+def add_files():
+    messages, added = [], []
+    for file in st.session_state.upload_files:
+        choice = st.session_state.upload_category
+        guessed = archive.guess_category(file.name) if choice == AUTO else choice
+        category = guessed or MY_DATA[0]
+        try:
+            archive.add(file.name, file.getvalue(), category)
+        except ReadError as error:
+            messages.append(("error", f"{file.name}: {error}"))
+        except archive.DuplicateError as error:
+            messages.append(("info", f"{file.name}: 같은 내용의 파일이 이미 있어요. ({error})"))
+        else:
+            added.append(category)
+            if guessed:
+                messages.append(("success", f"{file.name}: ‘{category}’에 넣었어요."))
+            else:
+                messages.append(("warning", f"{file.name}: 분류를 알 수 없어 ‘{category}’에 넣었어요. "
+                                            "아래 표에서 맞게 고쳐 주세요."))
+    st.session_state.upload_messages = messages or [("warning", "먼저 파일을 골라 주세요.")]
+    select_categories(added)
+    refresh_table()
+
+
+def save_table(key, ids):
+    for row, changes in st.session_state[key]["edited_rows"].items():
+        for name in ("지역", "출처"):
+            if name in changes:
+                changes[name] = changes[name] or ""
+        archive.update(ids[int(row)], changes)
+        select_categories([changes["분류"]] if "분류" in changes else [])
+    refresh_table()
+
+
+def trash_file(item_id, name):
+    archive.move_to_trash(item_id)
+    st.session_state.upload_messages = [("info", f"{name}: projects 폴더 안의 휴지통으로 옮겼어요.")]
+    st.session_state.pop("archive_chosen", None)
+    refresh_table()
+
+
+def refresh_table():
+    st.session_state.table_version = st.session_state.get("table_version", 0) + 1
+
+
+def select_categories(categories):
+    """새로 넣은 자료의 분류를 ‘내가 가진 자료’에서도 고른 상태로 만든다."""
+    answers = st.session_state.answers
+    answers["my_data"] = [c for c in MY_DATA if c in answers["my_data"] or c in categories]
+    st.session_state.input_my_data = answers["my_data"]
 
 
 def criteria_step(answers):

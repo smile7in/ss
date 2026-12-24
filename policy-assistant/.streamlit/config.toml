@@ -2,6 +2,7 @@
 
 [server]
 address = "localhost"      # 이 컴퓨터에서만 열린다
+maxUploadSize = 50         # 파일 하나의 최대 크기(MB)
 
 [browser]
 gatherUsageStats = false   # 사용 통계를 외부로 보내지 않는다
