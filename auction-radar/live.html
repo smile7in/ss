@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경매 시세 레이더 실거래가 시제품</title>
-<meta name="claude:search" content="관심 지역 아파트의 매매 실거래가를 지역군과 평형으로 골라 보는 시제품 대시보드. 10년 월별 가격 추이 그래프, 단지별 최근 6개월 중간값, 거래 내역을 보여주고, 경매나 공매 최저 입찰가를 넣으면 시세보다 몇 퍼센트 싼지 계산한다.">
+<meta name="claude:search" content="관심 지역 아파트의 매매 실거래가를 지역군과 평형으로 골라 보는 시제품 대시보드. 10년 월별 가격 추이 그래프, 단지별 최근 6개월 중간값, 거래 내역을 보여주고, 올라온 매물이나 경매 물건의 가격을 직접 등록해 시세보다 몇 퍼센트 싼지 목록으로 비교한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
@@ -40,6 +40,7 @@ svg text{font-size:12px;fill:var(--muted)}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px}
 .key i{display:inline-block;width:18px;height:10px;margin-right:6px;border-radius:2px;background:#DBE5FB}
 .key i.med{height:2px;vertical-align:middle;background:var(--blue)}
+.key i.dot{width:10px;border-radius:50%;background:var(--deal)}
 .key i.wait{background:#EEF0F3;border:1px solid #CBD0D8}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -50,7 +51,17 @@ thead th{font-weight:500;font-size:13px;color:var(--muted);background:#F8F9FB}
 #list tr.on{background:#EEF2FF}
 .link{background:none;border:0;padding:4px 0;min-height:32px;color:var(--blue);text-align:left;text-decoration:underline;text-underline-offset:3px}
 .more{justify-self:center}
-input{font:inherit;font-size:16px;min-height:44px;border:1px solid #9AA1AE;border-radius:8px;padding:0 12px;width:100%;background:#fff;color:inherit}
+.primary{min-height:44px;border:0;border-radius:8px;padding:0 18px;background:var(--navy);color:#fff;font-weight:500}
+.primary:disabled{opacity:.5;cursor:default}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a{color:var(--blue);text-underline-offset:3px}
+#mine td:first-child{white-space:normal;min-width:150px}
+#mine .act{text-align:right}
+#mine .act button{margin-left:10px}
+.good{color:var(--deal);font-weight:700}
+.badge{font-size:12px;padding:1px 6px;border-radius:8px;background:#FFEDD5;color:#9A3412;margin-left:6px;white-space:nowrap}
+form{display:grid;gap:10px}
+input,select{font:inherit;font-size:16px;min-height:44px;border:1px solid #9AA1AE;border-radius:8px;padding:0 12px;width:100%;background:#fff;color:inherit}
 label{font-size:13px;font-weight:500;display:grid;gap:4px}
 .result{border-radius:10px;padding:12px;background:#F8F9FB}
 .result b{display:block;font-size:22px}
@@ -58,6 +69,14 @@ label{font-size:13px;font-weight:500;display:grid;gap:4px}
 .deals{max-height:300px;overflow:auto}
 details summary{cursor:pointer;min-height:32px;font-size:14px}
 ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+@media(max-width:600px){
+#mine thead{display:none}
+#mine tr{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+#mine td{border:0;padding:2px 0;text-align:left}
+#mine td:first-child,#mine .act{grid-column:1/-1}
+#mine td[data-l]::before{content:attr(data-l);display:block;color:var(--muted);font-size:12px;font-weight:400}
+#mine .act button:first-child{margin-left:0}
+#mine .act{text-align:left}}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.lbl{width:100%}.kpis{gap:8px}.kpis .card{padding:12px 10px}.kpis b{font-size:19px}th,td{padding:9px 6px;font-size:13px}#list td:first-child{min-width:110px}}
 </style>
@@ -65,7 +84,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
 <body>
 <main>
   <header class="head">
-    <div><h1>경매 시세 레이더</h1><p class="muted">관심 지역 아파트 매매 실거래가</p></div>
+    <div><h1>경매 시세 레이더</h1><p class="muted">관심 지역 아파트 실거래가와 올라온 매물 비교</p></div>
     <p class="muted" id="updated"></p>
   </header>
   <p class="note" id="note" role="status">데이터 파일(data/trades.js)을 읽지 못했어요. README의 순서대로 파일을 먼저 만들어 주세요.</p>
@@ -80,9 +99,16 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     <section class="kpis" id="kpis" aria-label="요약"></section>
 
     <section class="card">
+      <div class="head"><h2>올라온 매물</h2><span class="muted" id="mineCount"></span></div>
+      <p class="muted" id="mineInfo" role="status">저장한 매물을 불러오는 중이에요.</p>
+      <div class="scroll" id="mineBox" hidden><table id="mine"><thead><tr><th>매물</th><th>가격</th><th>시세</th><th>시세보다</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="row" id="undo" hidden><span>매물을 지웠어요.</span><button class="link" type="button" id="undoBtn">되돌리기</button></div>
+    </section>
+
+    <section class="card">
       <div class="head"><h2>10년 가격 추이 (월별)</h2><span class="muted" id="trendName"></span></div>
       <div id="chart"><svg id="svg" tabindex="0" role="img"></svg><div id="tip" hidden></div></div>
-      <div class="key muted"><span><i></i>최저~최고 실거래가</span><span><i class="med"></i>중간값</span><span><i class="wait"></i>신고 중 (계약 후 30일 안에 신고해서 아직 덜 모인 달)</span></div>
+      <div class="key muted"><span><i></i>최저~최고 실거래가</span><span><i class="med"></i>중간값</span><span><i class="dot"></i>올라온 매물</span><span><i class="wait"></i>신고 중 (계약 후 30일 안에 신고해서 아직 덜 모인 달)</span></div>
       <details><summary>숫자 표로 보기</summary><div class="scroll deals"><table><thead><tr><th>계약월</th><th>최저</th><th>중간값</th><th>최고</th><th>거래</th></tr></thead><tbody id="trendRows"></tbody></table></div></details>
     </section>
 
@@ -96,8 +122,20 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       </section>
       <section class="card" id="detail">
         <div><h2 id="dName"></h2><p class="muted" id="dInfo"></p></div>
-        <label for="bid">경매·공매 최저 입찰가 (억 원)<input id="bid" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 12.5"></label>
-        <div class="result" id="result" aria-live="polite"></div>
+        <p class="muted"><a id="naver" target="_blank" rel="noopener">네이버에서 이 단지 매물 찾아보기</a></p>
+        <form id="form">
+          <h3 id="formTitle">매물 등록</h3>
+          <label for="bid">가격 (경매·공매는 최저 입찰가)<input id="bid" type="text" autocomplete="off" placeholder="예: 12.5 또는 12억 5,000"></label>
+          <div class="result" id="result" aria-live="polite"></div>
+          <div class="two">
+            <label for="kind">구분<select id="kind"><option>일반 매물</option><option>경매</option><option>공매</option></select></label>
+            <label for="floor">층<input id="floor" type="text" autocomplete="off" maxlength="20" placeholder="예: 12 또는 중층"></label>
+          </div>
+          <label for="link">매물 주소 (선택)<input id="link" type="text" inputmode="url" autocomplete="off" placeholder="매물 페이지 주소 붙여넣기"></label>
+          <label for="memo">메모 (선택)<input id="memo" type="text" autocomplete="off" maxlength="200" placeholder="예: 수리됨, 3월 입주 가능"></label>
+          <div class="row"><button class="primary" id="save">매물 저장</button><button class="link" type="button" id="cancel" hidden>수정 취소</button></div>
+          <p class="muted" id="formMsg" role="status"></p>
+        </form>
         <h3>최근 1년 거래</h3>
         <div class="scroll deals"><table><thead><tr><th>계약일</th><th>가격</th><th>층</th></tr></thead><tbody id="deals"></tbody></table></div>
       </section>
@@ -109,7 +147,8 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
         <li>시세는 같은 단지, 같은 전용면적의 최근 6개월 거래 중간값이에요. 거래가 적으면 실제 시세와 다를 수 있어요.</li>
         <li>계약이 해제된 거래는 뺐고, 중개사 없이 직접 한 거래는 '직거래'로 표시했어요. 가족 간 거래처럼 시세와 다른 값이 섞일 수 있어요.</li>
         <li>위례·산성은 장지동·거여동·학암동·창곡동·산성동·신흥동을 묶은 것이라 신도시 밖 단지도 들어 있어요.</li>
-        <li>통건물 시세와 경매·공매 물건 목록은 이 시제품에 아직 없어요.</li>
+        <li>올라온 매물은 직접 등록한 것만 보여요. 네이버 부동산 등에서 자동으로 가져오지 않아서, 가격이 바뀌거나 팔리면 직접 고쳐 주세요.</li>
+        <li>최근 1년 안에 거래된 단지만 고를 수 있어요. 통건물은 아직 없어요.</li>
         <li>투자 판단의 책임은 사용자에게 있으며, 이 정보는 참고용이에요.</li>
       </ul>
       <p class="muted">자료: 국토교통부 아파트 매매 실거래가 상세 자료 (공공데이터포털)</p>
@@ -124,7 +163,9 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   const SIZES = ['20평 미만', '20평대', '30평대', '40평대', '50평 이상'];
   const PRICES = [['전체', 0, Infinity], ['9억 이하', 0, 90000], ['9억~15억', 90000, 150000], ['15억~25억', 150000, 250000], ['25억 초과', 250000, Infinity]];
   const STEP = 30, WAITING = 2, FEW = 10;
-  const state = { region: 'wr', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP };
+  const state = { region: 'wr', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP, formFor: null, edit: null, kind: '일반 매물', floor: '', link: '', memo: '' };
+  const FIELDS = ['bid', 'kind', 'floor', 'link', 'memo'];
+  let mine = [], store = null, removed = null;
 
   // 가격은 모두 만원 단위
   const won = v => {
@@ -133,10 +174,22 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   };
   const axis = v => +(v / 10000).toFixed(1) + '억';
   const ym = m => m.slice(0, 4) + '.' + m.slice(4);
-  const id = h => [h.r, h.g, h.d, h.n, h.a].join('|');
+  // 대표 면적의 소수점은 데이터를 새로 받으면 달라질 수 있어 1㎡ 단위로 단지를 알아봅니다
+  const id = h => [h.g, h.d, h.n, Math.floor(h.a)].join('|');
+  const homes = new Map(D ? D.homes.map(h => [id(h), h]) : []);
   const el = (tag, text, props) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, props);
   const tr = cells => { const r = el('tr'); r.append(...cells.map(c => c instanceof Node ? c : el('td', c))); return r; };
   const priceOf = h => h.m ?? h.t[0][1];
+
+  // '12.5', '12억 5,000', '12억5천' 을 만원 단위로 바꿉니다. 알아볼 수 없으면 0
+  function parsePrice(text) {
+    const t = text.replace(/[\s,원]/g, '').replace(/(\d)천/, '$1000');
+    const m = /^(\d+(?:\.\d+)?)(?:억(?:(\d{1,4})만?)?)?$/.exec(t);
+    const v = m ? Math.round(m[1] * 10000) + Number(m[2] || 0) : 0;
+    return v <= 10000000 ? v : 0;
+  }
+  const below = (price, h) => h && h.m != null ? (1 - price / h.m) * 100 : null;
+  const belowText = p => Math.abs(p) < .05 ? '같아요' : Math.abs(p).toFixed(1) + '% ' + (p > 0 ? '싸요' : '비싸요');
 
   const chips = (box, items, key) => items.forEach(([value, label]) => {
     const b = el('button', label, { className: 'chip', type: 'button' });
@@ -185,7 +238,8 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     hover = null; $('tip').hidden = true;
     if (!rows.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">이 조건의 거래가 없어요</text>`; return; }
 
-    const top = Math.max(...rows.map(r => r[3])), raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw));
+    const dots = mine.filter(x => { const h = homes.get(x.home); return h && h.r === state.region && h.b === state.size; });
+    const top = Math.max(...rows.map(r => r[3]), ...dots.map(x => x.price)), raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw), max = Math.ceil(top / step) * step;
     const X = i => L + i * (W - L - R) / (n - 1), Y = v => H - B - v / max * (H - T - B);
     let s = `<rect x="${X(n - WAITING - .5)}" y="${T}" width="${W - R - X(n - WAITING - .5) + 4}" height="${H - T - B}" fill="#EEF0F3"/>`;
@@ -200,6 +254,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       if (run.length === 1) { s += `<path d="M${X(run[0][0])} ${Y(run[0][1])}V${Y(run[0][3])}" stroke="#DBE5FB" stroke-width="4"/><circle cx="${X(run[0][0])}" cy="${Y(run[0][2])}" r="2" fill="#1D4ED8"/>`; continue; }
       s += `<path d="M${line(3)}L${run.slice().reverse().map(r => X(r[0]) + ' ' + Y(r[1])).join('L')}Z" fill="#DBE5FB"/><path d="M${line(2)}" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round"/>`;
     }
+    dots.forEach((x, k) => { s += `<circle cx="${X(n - 1) - k % 4 * 7}" cy="${Y(x.price)}" r="5" fill="#C2410C" stroke="#fff" stroke-width="2"/>`; });
     svg.innerHTML = s + `<g id="cross" visibility="hidden"><path d="M0 ${T}V${H - B}" stroke="#4B5160"/><circle r="5" fill="#1D4ED8" stroke="#fff" stroke-width="2"/></g>`;
 
     const show = k => {
@@ -237,7 +292,8 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
         state.sel = id(h); drawList();
         if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ block: 'start' });
       };
-      name.append(b, el('div', h.d + (h.y ? ' · ' + h.y + '년' : ''), { className: 'muted' }));
+      const count = mine.filter(x => x.home === id(h)).length;
+      name.append(b, ...(count ? [el('span', '매물 ' + count, { className: 'badge' })] : []), el('div', h.d + (h.y ? ' · ' + h.y + '년' : ''), { className: 'muted' }));
       const size = el('td', h.a + '㎡');
       size.append(el('div', '공급 약 ' + h.p + '평', { className: 'muted' }));
       const row = tr([name, size, h.m == null ? '거래 없음' : won(h.m), h.c + '건']);
@@ -259,14 +315,131 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       if (direct) day.append(el('span', '직거래', { className: 'tag' }));
       return tr([day, won(price), floor ? floor + '층' : '-']);
     }));
-    const box = $('result'), typed = state.bid.replace(/[,\s억원]/g, ''), bid = /^\d+(\.\d+)?$/.test(typed) ? typed * 10000 : 0;
+    $('naver').href = 'https://search.naver.com/search.naver?query=' + encodeURIComponent(`${h.d} ${h.n} 아파트 매물`);
+    // 다른 단지로 옮기면 앞 단지에 쓰던 내용이 섞이지 않게 비웁니다
+    if (state.formFor !== id(h)) { clearForm(); state.formFor = id(h); }
+    drawResult(h);
+  }
+
+  function clearForm() {
+    Object.assign(state, { bid: '', kind: '일반 매물', floor: '', link: '', memo: '', edit: null });
+    fillForm();
+  }
+  function fillForm() {
+    for (const k of FIELDS) $(k).value = state[k];
+    $('formTitle').textContent = state.edit ? '매물 수정' : '매물 등록';
+    $('save').textContent = state.edit ? '수정 저장' : '매물 저장';
+    $('cancel').hidden = !state.edit;
+    $('formMsg').textContent = '';
+  }
+
+  function drawResult(h) {
+    const box = $('result'), price = parsePrice(state.bid);
     if (h.m == null) { box.replaceChildren(el('span', '최근 6개월 거래가 없어서 시세와 비교할 수 없어요. 아래 거래 내역을 참고해 주세요.')); return; }
     const base = `시세 ${won(h.m)} (최근 6개월 ${h.c}건 중간값)`;
-    if (!bid) { box.replaceChildren(el('span', state.bid.trim() ? '억 단위 숫자로 넣어 주세요. 12억 5천만 원이면 12.5예요.' : base + '. 입찰가를 넣으면 몇 % 싼지 보여드려요.')); return; }
-    const pct = (1 - bid / h.m) * 100, big = el('b', Math.abs(pct) < .05 ? '시세와 같아요' : `시세보다 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? '싸요' : '비싸요'}`);
+    if (!price) { box.replaceChildren(el('span', state.bid.trim() ? '가격을 알아보지 못했어요. 12.5 또는 12억 5,000처럼 넣어 주세요.' : base + '. 가격을 넣으면 몇 % 싼지 보여드려요.')); return; }
+    const pct = below(price, h), big = el('b', (Math.abs(pct) < .05 ? '시세와 ' : '시세보다 ') + belowText(pct));
     big.style.color = pct >= 20 ? 'var(--deal)' : 'var(--navy)';
-    box.replaceChildren(big, el('div', `${won(bid)} · ${base}`));
+    box.replaceChildren(big, el('div', `${won(price)} · ${base}`));
     if (h.c < 3) box.append(el('div', '거래가 3건보다 적어서 참고만 해 주세요.', { className: 'muted' }));
+  }
+
+  // 단지를 골라 그 지역군, 평형, 상세 정보로 옮깁니다
+  function goTo(home) {
+    const h = homes.get(home);
+    if (!h) return;
+    Object.assign(state, { region: h.r, size: h.b, price: 0, q: '', sel: home, shown: STEP });
+    $('q').value = '';
+    draw();
+    $('detail').scrollIntoView({ block: 'nearest' });
+  }
+
+  function drawMine() {
+    const rows = mine.map(x => ({ x, h: homes.get(x.home), pct: below(x.price, homes.get(x.home)) }))
+      .sort((a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity));
+    $('mineBox').hidden = !rows.length;
+    $('mineCount').textContent = rows.length ? rows.length + '개 · 시세보다 싼 순' : '';
+    $('mine').tBodies[0].replaceChildren(...rows.map(({ x, h, pct }) => {
+      const name = el('td'), [, dong, title, area] = x.home.split('|');
+      name.append(h ? el('button', title, { className: 'link', type: 'button', onclick: () => goTo(x.home) }) : el('span', title));
+      name.append(el('div', [x.kind, dong, (h ? h.a : area) + '㎡', x.floor && (/^\d+$/.test(x.floor) ? x.floor + '층' : x.floor)].filter(Boolean).join(' · '), { className: 'muted' }));
+      if (x.memo) name.append(el('div', x.memo, { className: 'muted' }));
+      const act = el('td', null, { className: 'act' });
+      if (/^https:\/\//.test(x.link)) act.append(el('a', '매물 보기', { href: x.link, target: '_blank', rel: 'noopener' }));
+      if (h) act.append(el('button', '수정', { className: 'link', type: 'button', onclick: () => {
+        goTo(x.home);
+        Object.assign(state, { bid: String(x.price / 10000), kind: x.kind, floor: x.floor, link: x.link, memo: x.memo, edit: x.id });
+        fillForm(); drawResult(h); $('bid').focus();
+      } }));
+      act.append(el('button', '삭제', { className: 'link', type: 'button', onclick: () => remove(x) }));
+      const gap = el('td', pct == null ? '비교 불가' : belowText(pct), { className: pct >= 20 ? 'good' : '' });
+      if (h && h.m != null && h.c < 3) gap.append(el('div', `거래 ${h.c}건, 참고만`, { className: 'muted' }));
+      const row = tr([name, won(x.price), h && h.m != null ? won(h.m) : '최근 거래 없음', gap, act]);
+      ['가격', '시세', '시세보다'].forEach((l, i) => { row.cells[i + 1].dataset.l = l; });
+      return row;
+    }));
+  }
+  function setMine(list) { mine = list; drawMine(); drawChart(); drawList(); }
+
+  const SAVE_FAIL = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  async function save(e) {
+    e.preventDefault();
+    const price = parsePrice(state.bid), msg = $('formMsg');
+    if (!price) { msg.textContent = '가격을 12.5 또는 12억 5,000처럼 넣어 주세요.'; $('bid').focus(); return; }
+    if (!store) { msg.textContent = '저장한 매물을 아직 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+    // 휴대폰에서 공유한 글처럼 앞뒤에 글자가 섞여도 주소만 골라냅니다
+    const link = state.link.trim() ? (/https?:\/\/[^\s<>"']+/.exec(state.link) || [''])[0].replace(/^http:/, 'https:') : '';
+    if (state.link.trim() && !link) { msg.textContent = '매물 주소는 https://로 시작하는 주소를 넣어 주세요.'; $('link').focus(); return; }
+    const old = mine.find(x => x.id === state.edit), now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(v => String(v).padStart(2, '0')).join('-');
+    const body = { home: state.formFor, price, kind: state.kind, floor: state.floor.trim(), link, memo: state.memo.trim(), added: old ? old.added : day, changed: day };
+    $('save').disabled = true;
+    try {
+      await store.set(old ? old.id : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), body);
+      clearForm();
+      drawResult(homes.get(state.formFor));
+      msg.textContent = '저장했어요. 위 올라온 매물 목록에서 볼 수 있어요.';
+    } catch { msg.textContent = SAVE_FAIL; }
+    $('save').disabled = false;
+  }
+  async function remove(x) {
+    try {
+      await store.remove(x.id);
+      if (state.edit === x.id) clearForm();
+      removed = x; $('undo').hidden = false;
+    } catch { info('지우지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+  }
+  const info = text => { $('mineInfo').textContent = text; $('mineInfo').hidden = !text; };
+  const HOWTO = '아직 등록한 매물이 없어요. 아래에서 단지를 고르고 매물 가격을 저장하면 시세와 비교해 여기에 모아 드려요.';
+
+  // 웹 링크로 열면 계정에 저장하고, 파일로 직접 열면 이 브라우저에만 저장합니다
+  function localStore() {
+    const KEY = 'auction-radar-listings', NOTE = '이 매물은 지금 쓰는 브라우저에만 저장돼요.';
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
+    const show = () => { setMine(Object.entries(all).map(([id, x]) => ({ ...x, id }))); info((mine.length ? '' : HOWTO + ' ') + NOTE); };
+    const put = next => { localStorage.setItem(KEY, JSON.stringify(next)); all = next; show(); };
+    store = {
+      set: async (id, body) => put({ ...all, [id]: body }),
+      remove: async id => { const { [id]: _, ...rest } = all; put(rest); },
+    };
+    show();
+  }
+  async function openStore() {
+    if (!window.claude?.use) return localStore();
+    const LATE = '저장한 매물을 아직 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+    const timer = setTimeout(() => info(LATE), 10000);
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const me = await user?.id();
+    if (!db || !me) { clearTimeout(timer); return localStore(); }
+    const list = db.collection('data/users/' + me);
+    list.onSnapshot(snap => {
+      const rows = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(x => typeof x.home === 'string' && x.price > 0);
+      if (snap.metadata.fromCache && !rows.length) return;
+      if (!snap.metadata.fromCache) { clearTimeout(timer); info(rows.length ? '' : HOWTO); }
+      else if (rows.length) info('');
+      store ||= { set: (id, body) => list.doc(id).set(body), remove: id => list.doc(id).delete() };
+      setMine(rows);
+    }, () => { clearTimeout(timer); store = null; info('매물 저장소에 연결하지 못했어요. 화면을 새로고침해 주세요.'); });
   }
 
   function draw() {
@@ -283,14 +456,22 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     chips($('regions'), D.regions.map(r => [r.id, r.name]), 'region');
     chips($('sizes'), SIZES.map((s, i) => [i, s]), 'size');
     chips($('prices'), PRICES.map((p, i) => [i, p[0]]), 'price');
-    $('q').value = state.q; $('bid').value = state.bid;
+    $('q').value = state.q;
+    fillForm();
+    FIELDS.forEach(k => { $(k).oninput = e => { state[k] = e.target.value; if (k === 'bid') drawResult(homes.get(state.formFor)); }; });
+    $('form').onsubmit = save;
+    $('cancel').onclick = () => { clearForm(); drawResult(homes.get(state.formFor)); };
+    $('undoBtn').onclick = async () => {
+      const { id, ...body } = removed;
+      try { await store.set(id, body); $('undo').hidden = true; } catch { info(SAVE_FAIL); }
+    };
     $('q').oninput = e => { state.q = e.target.value; state.shown = STEP; drawList(); };
-    $('bid').oninput = e => { state.bid = e.target.value; drawList(); };
     $('more').onclick = () => { state.shown += STEP; drawList(); };
     draw();
     let width = $('svg').clientWidth;
     const chartSize = new ResizeObserver(() => { const w = $('svg').clientWidth; if (w && w !== width) { width = w; drawChart(); } });
     chartSize.observe($('chart'));
+    openStore().catch(() => info('매물 저장소에 연결하지 못했어요. 화면을 새로고침해 주세요.'));
   }
 
   if (D) {

@@ -5,7 +5,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | [index.html](index.html) | 대시보드 화면 시안. 브라우저에서 바로 열리고, 필터·그래프·상세 카드를 눌러 볼 수 있어요 |
-| [live.html](live.html) | 실거래가 시제품 화면. 아파트 10년 추이, 단지별 시세, 입찰가 비교 |
+| [live.html](live.html) | 실거래가 시제품 화면. 아파트 10년 추이, 단지별 시세, 올라온 매물 등록과 시세 비교 |
 | [fetch_trades.py](fetch_trades.py) | 국토교통부 실거래가를 받아 `data/trades.js`로 정리하는 프로그램 |
 | [test_fetch_trades.py](test_fetch_trades.py) | 위 프로그램의 자동 점검 |
 | [PRD.md](PRD.md) | 제품 요구사항 정의서 (기획서) |
@@ -31,6 +31,11 @@ python3 fetch_trades.py            # 실제 데이터 받기 (처음에는 약 7
 python3 fetch_trades.py --sample   # 지어낸 예시 데이터로 바꾸기 (화면에 예시라고 표시)
 python3 -m unittest                # 자동 점검
 ```
+
+올라온 매물
+
+- 단지를 고르고 가격, 층, 매물 주소, 메모를 직접 등록하면 시세보다 싼 순서로 모아 보여줘요. 네이버 부동산 등에서 자동으로 가져오지 않아요.
+- Claude 링크로 열면 본인 계정에, `live.html` 파일로 열면 그 브라우저에만 저장돼요. 등록한 매물은 이 저장소에 올라가지 않아요.
 
 계산 기준
 
