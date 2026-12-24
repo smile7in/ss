@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경매 시세 레이더 실거래가 시제품</title>
+<meta name="claude:search" content="관심 지역 아파트의 매매 실거래가를 지역군과 평형으로 골라 보는 시제품 대시보드. 10년 월별 가격 추이 그래프, 단지별 최근 6개월 중간값, 거래 내역을 보여주고, 경매나 공매 최저 입찰가를 넣으면 시세보다 몇 퍼센트 싼지 계산한다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#15171A;--muted:#4B5160;--line:#E5E7EB;--navy:#1E3A8A;--blue:#1D4ED8;--deal:#C2410C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F3F4F6;color:var(--ink);font:15px/1.55 'Noto Sans KR',system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
+h1{margin:0;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+h2{margin:0;font-size:18px}
+h3{margin:0;font-size:15px}
+p{margin:0}
+#body{display:grid;gap:16px}#body[hidden],[hidden]{display:none!important}
+.muted{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.note{border-radius:10px;padding:10px 14px;font-size:14px;background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A}
+.note.sample{background:#FFF7ED;border-color:#FED7AA;color:#7C2D12}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{width:56px;font-size:13px;font-weight:500;color:var(--muted)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+button{font:inherit;cursor:pointer}
+.chip{font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #CBD0D8;background:#fff;color:#262A31}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpis .card{gap:2px}
+.kpis b{font-size:26px;letter-spacing:-.02em;line-height:1.3}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+#chart{position:relative}
+svg{display:block;width:100%;height:280px;touch-action:pan-y}
+svg text{font-size:12px;fill:var(--muted)}
+#tip{position:absolute;top:8px;pointer-events:none;background:#fff;border:1px solid #CBD0D8;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 12px #0002;white-space:nowrap}
+#tip b{display:block;font-size:15px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px}
+.key i{display:inline-block;width:18px;height:10px;margin-right:6px;border-radius:2px;background:#DBE5FB}
+.key i.med{height:2px;vertical-align:middle;background:var(--blue)}
+.key i.wait{background:#EEF0F3;border:1px solid #CBD0D8}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;font-size:13px;color:var(--muted);background:#F8F9FB}
+#list td:first-child{white-space:normal;min-width:150px}
+#list tr.on{background:#EEF2FF}
+.link{background:none;border:0;padding:4px 0;min-height:32px;color:var(--blue);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.more{justify-self:center}
+input{font:inherit;font-size:16px;min-height:44px;border:1px solid #9AA1AE;border-radius:8px;padding:0 12px;width:100%;background:#fff;color:inherit}
+label{font-size:13px;font-weight:500;display:grid;gap:4px}
+.result{border-radius:10px;padding:12px;background:#F8F9FB}
+.result b{display:block;font-size:22px}
+.tag{font-size:12px;padding:1px 6px;border-radius:8px;background:#FEF3C7;color:#92400E}
+.deals{max-height:300px;overflow:auto}
+details summary{cursor:pointer;min-height:32px;font-size:14px}
+ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.lbl{width:100%}.kpis{gap:8px}.kpis .card{padding:12px 10px}.kpis b{font-size:19px}th,td{padding:9px 6px;font-size:13px}#list td:first-child{min-width:110px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div><h1>경매 시세 레이더</h1><p class="muted">관심 지역 아파트 매매 실거래가</p></div>
+    <p class="muted" id="updated"></p>
+  </header>
+  <p class="note" id="note" role="status">데이터 파일(data/trades.js)을 읽지 못했어요. README의 순서대로 파일을 먼저 만들어 주세요.</p>
+
+  <div id="body" hidden>
+    <section class="card" aria-label="지역과 평형 고르기">
+      <div class="row" id="regions"><span class="lbl">지역군</span></div>
+      <div class="row" id="sizes"><span class="lbl">평형</span></div>
+      <p class="muted">평형은 공급면적 기준이에요. 공공데이터에는 전용면적만 있어서 전용면적 ÷ 0.76으로 어림했고, 실제 공급면적과 1~3평 다를 수 있어요.</p>
+    </section>
+
+    <section class="kpis" id="kpis" aria-label="요약"></section>
+
+    <section class="card">
+      <div class="head"><h2>10년 가격 추이 (월별)</h2><span class="muted" id="trendName"></span></div>
+      <div id="chart"><svg id="svg" tabindex="0" role="img"></svg><div id="tip" hidden></div></div>
+      <div class="key muted"><span><i></i>최저~최고 실거래가</span><span><i class="med"></i>중간값</span><span><i class="wait"></i>신고 중 (계약 후 30일 안에 신고해서 아직 덜 모인 달)</span></div>
+      <details><summary>숫자 표로 보기</summary><div class="scroll deals"><table><thead><tr><th>계약월</th><th>최저</th><th>중간값</th><th>최고</th><th>거래</th></tr></thead><tbody id="trendRows"></tbody></table></div></details>
+    </section>
+
+    <div class="cols">
+      <section class="card">
+        <div class="head"><h2>단지별 시세</h2><span class="muted" id="count"></span></div>
+        <div class="row" id="prices"><span class="lbl">가격대</span></div>
+        <label for="q">단지 이름이나 동으로 찾기<input id="q" type="search" autocomplete="off" placeholder="예: 정자동"></label>
+        <div class="scroll"><table id="list"><thead><tr><th>단지</th><th>전용면적</th><th>중간값</th><th>거래</th></tr></thead><tbody></tbody></table></div>
+        <button class="chip more" id="more">더 보기</button>
+      </section>
+      <section class="card" id="detail">
+        <div><h2 id="dName"></h2><p class="muted" id="dInfo"></p></div>
+        <label for="bid">경매·공매 최저 입찰가 (억 원)<input id="bid" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 12.5"></label>
+        <div class="result" id="result" aria-live="polite"></div>
+        <h3>최근 1년 거래</h3>
+        <div class="scroll deals"><table><thead><tr><th>계약일</th><th>가격</th><th>층</th></tr></thead><tbody id="deals"></tbody></table></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>알아두세요</h2>
+      <ul>
+        <li>시세는 같은 단지, 같은 전용면적의 최근 6개월 거래 중간값이에요. 거래가 적으면 실제 시세와 다를 수 있어요.</li>
+        <li>계약이 해제된 거래는 뺐고, 중개사 없이 직접 한 거래는 '직거래'로 표시했어요. 가족 간 거래처럼 시세와 다른 값이 섞일 수 있어요.</li>
+        <li>위례·산성은 장지동·거여동·학암동·창곡동·산성동·신흥동을 묶은 것이라 신도시 밖 단지도 들어 있어요.</li>
+        <li>통건물 시세와 경매·공매 물건 목록은 이 시제품에 아직 없어요.</li>
+        <li>투자 판단의 책임은 사용자에게 있으며, 이 정보는 참고용이에요.</li>
+      </ul>
+      <p class="muted">자료: 국토교통부 아파트 매매 실거래가 상세 자료 (공공데이터포털)</p>
+    </section>
+  </div>
+</main>
+<script src="data/trades.js"></script>
+<script>
+{
+  const D = window.RADAR_DATA;
+  const $ = id => document.getElementById(id);
+  const SIZES = ['20평 미만', '20평대', '30평대', '40평대', '50평 이상'];
+  const PRICES = [['전체', 0, Infinity], ['9억 이하', 0, 90000], ['9억~15억', 90000, 150000], ['15억~25억', 150000, 250000], ['25억 초과', 250000, Infinity]];
+  const STEP = 30, WAITING = 2;
+  const state = { region: 'wr', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP };
+
+  // 가격은 모두 만원 단위
+  const won = v => {
+    const eok = Math.floor(v / 10000), man = Math.round(v % 10000);
+    return !eok ? man.toLocaleString('ko-KR') + '만' : eok + '억' + (man ? ' ' + man.toLocaleString('ko-KR') + '만' : '');
+  };
+  const axis = v => +(v / 10000).toFixed(1) + '억';
+  const ym = m => m.slice(0, 4) + '.' + m.slice(4);
+  const id = h => [h.r, h.g, h.d, h.n, h.a].join('|');
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, props);
+  const tr = cells => { const r = el('tr'); r.append(...cells.map(c => c instanceof Node ? c : el('td', c))); return r; };
+  const priceOf = h => h.m ?? h.t[0][1];
+
+  const chips = (box, items, key) => items.forEach(([value, label]) => {
+    const b = el('button', label, { className: 'chip', type: 'button' });
+    b.onclick = () => { Object.assign(state, { [key]: value, sel: null, shown: STEP }); draw(); };
+    b.sync = () => b.setAttribute('aria-pressed', state[key] === value);
+    box.append(b);
+  });
+
+  const inGroup = () => D.homes.filter(h => h.r === state.region && h.b === state.size);
+  const trendRows = () => (D.trend[state.region] || {})[state.size] || [];
+
+  function filtered() {
+    const [, lo, hi] = PRICES[state.price], q = state.q.trim().replace(/\s/g, '').toLowerCase();
+    return inGroup().filter(h => {
+      const p = priceOf(h);
+      return (p > lo || !lo) && p <= hi && (h.n + h.d).replace(/\s/g, '').toLowerCase().includes(q);
+    });
+  }
+
+  function drawKpis() {
+    const rows = trendRows(), last = D.months.length - 1 - WAITING;
+    const now = rows.find(r => r[0] === last), before = rows.find(r => r[0] === last - 12);
+    const diff = now && before ? (now[2] / before[2] - 1) * 100 : null;
+    const items = [
+      ['최근 6개월 거래', inGroup().reduce((a, h) => a + h.c, 0).toLocaleString('ko-KR') + '건', '해제된 계약 제외'],
+      ['중간 가격', now ? won(now[2]) : '거래 없음', ym(D.months[last]) + ' 계약 기준'],
+      ['1년 전 같은 달보다', diff == null ? '비교 불가' : (diff > 0 ? '+' : '') + diff.toFixed(1) + '%', '팔린 단지 구성에 따라 출렁일 수 있어요'],
+    ];
+    $('kpis').replaceChildren(...items.map(([a, b, c]) => {
+      const box = el('div', null, { className: 'card' });
+      box.append(el('span', a, { className: 'muted' }), el('b', b), el('span', c, { className: 'muted' }));
+      return box;
+    }));
+  }
+
+  let hover = null;
+  function drawChart() {
+    const rows = trendRows(), svg = $('svg'), W = svg.clientWidth, H = 280, L = 48, R = 12, T = 24, B = 28, n = D.months.length;
+    const name = D.regions.find(r => r.id === state.region).name + ' · ' + SIZES[state.size];
+    $('trendName').textContent = name;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('aria-label', name + ' 10년 월별 매매가 추이. 좌우 화살표로 달을 옮길 수 있고, 아래 표에 같은 숫자가 있어요.');
+    $('trendRows').replaceChildren(...rows.slice().reverse().map(r => tr([ym(D.months[r[0]]), won(r[1]), won(r[2]), won(r[3]), r[4] + '건'])));
+    hover = null; $('tip').hidden = true;
+    if (!rows.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">이 조건의 거래가 없어요</text>`; return; }
+
+    const top = Math.max(...rows.map(r => r[3])), raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw), max = Math.ceil(top / step) * step;
+    const X = i => L + i * (W - L - R) / (n - 1), Y = v => H - B - v / max * (H - T - B);
+    let s = `<rect x="${X(n - WAITING - .5)}" y="${T}" width="${W - R - X(n - WAITING - .5) + 4}" height="${H - T - B}" fill="#EEF0F3"/>`;
+    for (let v = 0; v <= max + 1; v += step) s += `<path d="M${L} ${Y(v)}H${W - R}" stroke="#E5E7EB"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${axis(v)}</text>`;
+    const every = W < 560 ? 4 : 2;
+    D.months.forEach((m, i) => { if (m.endsWith('01') && m.slice(0, 4) % every === (every === 2 ? 1 : 3)) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${m.slice(0, 4)}</text>`; });
+    // 거래가 없는 달에서는 선을 끊습니다
+    const runs = [];
+    rows.forEach((r, k) => { if (k && rows[k - 1][0] === r[0] - 1) runs.at(-1).push(r); else runs.push([r]); });
+    for (const run of runs) {
+      const line = k => run.map(r => X(r[0]) + ' ' + Y(r[k])).join('L');
+      if (run.length === 1) { s += `<path d="M${X(run[0][0])} ${Y(run[0][1])}V${Y(run[0][3])}" stroke="#DBE5FB" stroke-width="4"/><circle cx="${X(run[0][0])}" cy="${Y(run[0][2])}" r="2" fill="#1D4ED8"/>`; continue; }
+      s += `<path d="M${line(3)}L${run.slice().reverse().map(r => X(r[0]) + ' ' + Y(r[1])).join('L')}Z" fill="#DBE5FB"/><path d="M${line(2)}" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    svg.innerHTML = s + `<g id="cross" visibility="hidden"><path d="M0 ${T}V${H - B}" stroke="#4B5160"/><circle r="5" fill="#1D4ED8" stroke="#fff" stroke-width="2"/></g>`;
+
+    const show = k => {
+      hover = Math.max(0, Math.min(rows.length - 1, k));
+      const r = rows[hover], x = X(r[0]), tip = $('tip');
+      $('cross').setAttribute('visibility', 'visible');
+      $('cross').setAttribute('transform', `translate(${x} 0)`);
+      $('cross').querySelector('circle').setAttribute('cy', Y(r[2]));
+      tip.replaceChildren(el('b', won(r[2])), el('div', ym(D.months[r[0]]) + ' 중간값 · ' + r[4] + '건'), el('div', won(r[1]) + ' ~ ' + won(r[3])));
+      tip.hidden = false;
+      tip.style.left = Math.max(0, x > W / 2 ? x - tip.offsetWidth - 12 : x + 12) + 'px';
+    };
+    const hide = () => { hover = null; $('tip').hidden = true; $('cross').setAttribute('visibility', 'hidden'); };
+    svg.onpointermove = svg.onpointerdown = e => {
+      const i = (e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * (n - 1);
+      let best = 0;
+      rows.forEach((r, k) => { if (Math.abs(r[0] - i) < Math.abs(rows[best][0] - i)) best = k; });
+      show(best);
+    };
+    svg.onpointerleave = svg.onblur = hide;
+    svg.onkeydown = e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      show(hover == null ? rows.length - 1 : hover + (e.key === 'ArrowLeft' ? -1 : 1));
+    };
+  }
+
+  function drawList() {
+    const list = filtered(), body = $('list').tBodies[0];
+    const sel = list.find(h => id(h) === state.sel) || list[0];
+    $('count').textContent = `최근 1년 안에 거래된 ${list.length.toLocaleString('ko-KR')}개 · 최근 6개월 기준, 거래 많은 순`;
+    body.replaceChildren(...list.slice(0, state.shown).map(h => {
+      const name = el('td'), b = el('button', h.n, { className: 'link', type: 'button' });
+      b.onclick = () => {
+        state.sel = id(h); drawList();
+        if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ block: 'start' });
+      };
+      name.append(b, el('div', h.d + (h.y ? ' · ' + h.y + '년' : ''), { className: 'muted' }));
+      const size = el('td', h.a + '㎡');
+      size.append(el('div', '공급 약 ' + h.p + '평', { className: 'muted' }));
+      const row = tr([name, size, h.m == null ? '거래 없음' : won(h.m), h.c + '건']);
+      row.className = h === sel ? 'on' : '';
+      return row;
+    }));
+    if (!list.length) body.append(tr([el('td', '조건에 맞는 단지가 없어요. 가격대를 전체로 바꾸거나 검색어를 지워 보세요.', { colSpan: 4 })]));
+    $('more').hidden = list.length <= state.shown;
+    drawDetail(sel);
+  }
+
+  function drawDetail(h) {
+    $('detail').hidden = !h;
+    if (!h) return;
+    $('dName').textContent = h.n;
+    $('dInfo').textContent = `${h.g} ${h.d} · 전용 ${h.a}㎡ · 공급 약 ${h.p}평(추정)`;
+    $('deals').replaceChildren(...h.t.map(([date, price, floor, direct]) => {
+      const day = el('td', date + ' ');
+      if (direct) day.append(el('span', '직거래', { className: 'tag' }));
+      return tr([day, won(price), floor ? floor + '층' : '-']);
+    }));
+    const box = $('result'), typed = state.bid.replace(/[,\s억원]/g, ''), bid = /^\d+(\.\d+)?$/.test(typed) ? typed * 10000 : 0;
+    if (h.m == null) { box.replaceChildren(el('span', '최근 6개월 거래가 없어서 시세와 비교할 수 없어요. 아래 거래 내역을 참고해 주세요.')); return; }
+    const base = `시세 ${won(h.m)} (최근 6개월 ${h.c}건 중간값)`;
+    if (!bid) { box.replaceChildren(el('span', state.bid.trim() ? '억 단위 숫자로 넣어 주세요. 12억 5천만 원이면 12.5예요.' : base + '. 입찰가를 넣으면 몇 % 싼지 보여드려요.')); return; }
+    const pct = (1 - bid / h.m) * 100, big = el('b', Math.abs(pct) < .05 ? '시세와 같아요' : `시세보다 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? '싸요' : '비싸요'}`);
+    big.style.color = pct >= 20 ? 'var(--deal)' : 'var(--navy)';
+    box.replaceChildren(big, el('div', `${won(bid)} · ${base}`));
+    if (h.c < 3) box.append(el('div', '거래가 3건보다 적어서 참고만 해 주세요.', { className: 'muted' }));
+  }
+
+  function draw() {
+    document.querySelectorAll('.chip').forEach(b => b.sync?.());
+    drawKpis(); drawChart(); drawList();
+  }
+
+  function start(saved) {
+    for (const k of Object.keys(state)) if (saved && k in saved) state[k] = saved[k];
+    $('note').className = 'note' + (D.sample ? ' sample' : '');
+    $('note').textContent = D.sample ? '예시 데이터예요. 단지 이름과 가격은 모두 지어낸 값이고 실제 시세가 아니에요.' : '국토교통부에 신고된 실제 매매 거래예요.';
+    $('updated').textContent = (D.sample ? '예시 만든 시각 ' : '데이터 받은 시각 ') + D.updated;
+    $('body').hidden = false;
+    chips($('regions'), D.regions.map(r => [r.id, r.name]), 'region');
+    chips($('sizes'), SIZES.map((s, i) => [i, s]), 'size');
+    chips($('prices'), PRICES.map((p, i) => [i, p[0]]), 'price');
+    $('q').value = state.q; $('bid').value = state.bid;
+    $('q').oninput = e => { state.q = e.target.value; state.shown = STEP; drawList(); };
+    $('bid').oninput = e => { state.bid = e.target.value; drawList(); };
+    $('more').onclick = () => { state.shown += STEP; drawList(); };
+    draw();
+    let width = $('svg').clientWidth;
+    const chartSize = new ResizeObserver(() => { const w = $('svg').clientWidth; if (w && w !== width) { width = w; drawChart(); } });
+    chartSize.observe($('chart'));
+  }
+
+  if (D) {
+    const hot = window.claude?.hot;
+    hot?.snapshot?.(() => ({ ...state }));
+    hot?.ready ? hot.ready(start) : start(hot?.data);
+  }
+}
+</script>
+</body>
+</html>
