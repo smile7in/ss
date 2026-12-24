@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경매 시세 레이더 실거래가 시제품</title>
-<meta name="claude:search" content="관심 지역 아파트의 매매 실거래가를 지역군과 평형으로 골라 보는 시제품 대시보드. 10년 월별 가격 추이 그래프, 단지별 최근 6개월 중간값, 거래 내역을 보여주고, 올라온 매물이나 경매 물건의 가격을 직접 등록해 시세보다 몇 퍼센트 싼지 목록으로 비교한다.">
+<meta name="claude:search" content="관심 지역 아파트의 매매 실거래가를 지역군, 동네, 평형으로 골라 보는 시제품 대시보드. 10년 월별 가격 추이 그래프, 단지별 최근 6개월 중간값, 거래 내역을 보여주고, 올라온 매물이나 경매 물건의 가격을 직접 등록해 시세보다 몇 퍼센트 싼지 목록으로 비교한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
@@ -50,6 +50,7 @@ thead th{font-weight:500;font-size:13px;color:var(--muted);background:#F8F9FB}
 #list td:first-child{white-space:normal;min-width:150px}
 #list tr.on{background:#EEF2FF}
 .link{background:none;border:0;padding:4px 0;min-height:32px;color:var(--blue);text-align:left;text-decoration:underline;text-underline-offset:3px}
+#dong{width:min(100%,280px)}
 .more{justify-self:center}
 .primary{min-height:44px;border:0;border-radius:8px;padding:0 18px;background:var(--navy);color:#fff;font-weight:500}
 .primary:disabled{opacity:.5;cursor:default}
@@ -92,6 +93,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   <div id="body" hidden>
     <section class="card" aria-label="지역과 평형 고르기">
       <div class="row" id="regions"><span class="lbl">지역군</span></div>
+      <div class="row"><label class="lbl" for="dong">동네</label><select id="dong"></select></div>
       <div class="row" id="sizes"><span class="lbl">평형</span></div>
       <p class="muted">평형은 공급면적 기준이에요. 공공데이터에는 전용면적만 있어서 전용면적 ÷ 0.76으로 어림했고, 실제 공급면적과 1~3평 다를 수 있어요.</p>
     </section>
@@ -116,7 +118,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       <section class="card">
         <div class="head"><h2>단지별 시세</h2><span class="muted" id="count"></span></div>
         <div class="row" id="prices"><span class="lbl">가격대</span></div>
-        <label for="q">단지 이름이나 동으로 찾기<input id="q" type="search" autocomplete="off" placeholder="예: 정자동"></label>
+        <label for="q">단지 이름으로 찾기<input id="q" type="search" autocomplete="off" placeholder="예: 롯데캐슬"></label>
         <div class="scroll"><table id="list"><thead><tr><th>단지</th><th>전용면적</th><th>중간값</th><th>거래</th></tr></thead><tbody></tbody></table></div>
         <button class="chip more" id="more">더 보기</button>
       </section>
@@ -163,7 +165,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   const SIZES = ['20평 미만', '20평대', '30평대', '40평대', '50평 이상'];
   const PRICES = [['전체', 0, Infinity], ['9억 이하', 0, 90000], ['9억~15억', 90000, 150000], ['15억~25억', 150000, 250000], ['25억 초과', 250000, Infinity]];
   const STEP = 30, WAITING = 2, FEW = 10;
-  const state = { region: 'wr', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP, formFor: null, edit: null, kind: '일반 매물', floor: '', link: '', memo: '' };
+  const state = { region: 'wr', dong: '', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP, formFor: null, edit: null, kind: '일반 매물', floor: '', link: '', memo: '' };
   const FIELDS = ['bid', 'kind', 'floor', 'link', 'memo'];
   let mine = [], store = null, removed = null;
 
@@ -193,13 +195,23 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
 
   const chips = (box, items, key) => items.forEach(([value, label]) => {
     const b = el('button', label, { className: 'chip', type: 'button' });
-    b.onclick = () => { Object.assign(state, { [key]: value, sel: null, shown: STEP }); draw(); };
+    b.onclick = () => { Object.assign(state, { [key]: value, sel: null, shown: STEP }, key === 'region' ? { dong: '' } : {}); draw(); };
     b.sync = () => b.setAttribute('aria-pressed', state[key] === value);
     box.append(b);
   });
 
-  const inGroup = () => D.homes.filter(h => h.r === state.region && h.b === state.size);
-  const trendRows = () => (D.trend[state.region] || {})[state.size] || [];
+  const inGroup = () => D.homes.filter(h => h.r === state.region && h.b === state.size && (!state.dong || h.d === state.dong));
+  const trendRows = () => ((state.dong ? D.dongs[state.region]?.[state.dong] : D.trend[state.region]) || {})[state.size] || [];
+  const place = () => D.regions.find(r => r.id === state.region).name + (state.dong ? ' ' + state.dong : '');
+
+  // 고른 지역군의 동 목록. 괄호 안은 고른 평형에서 최근 1년 안에 거래된 단지 수
+  function drawDongs() {
+    const count = {};
+    D.homes.forEach(h => { if (h.r === state.region && h.b === state.size) count[h.d] = (count[h.d] || 0) + 1; });
+    const names = Object.keys(D.dongs[state.region] || {}).sort((a, b) => a.localeCompare(b, 'ko'));
+    $('dong').replaceChildren(el('option', '전체', { value: '' }), ...names.map(n => el('option', `${n} (단지 ${count[n] || 0}개)`, { value: n })));
+    $('dong').value = state.dong;
+  }
 
   function filtered() {
     const [, lo, hi] = PRICES[state.price], q = state.q.trim().replace(/\s/g, '').toLowerCase();
@@ -230,7 +242,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   let hover = null;
   function drawChart() {
     const rows = trendRows(), svg = $('svg'), W = svg.clientWidth, H = 280, L = 48, R = 12, T = 24, B = 28, n = D.months.length;
-    const name = D.regions.find(r => r.id === state.region).name + ' · ' + SIZES[state.size];
+    const name = place() + ' · ' + SIZES[state.size];
     $('trendName').textContent = name;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('aria-label', name + ' 10년 월별 매매가 추이. 좌우 화살표로 달을 옮길 수 있고, 아래 표에 같은 숫자가 있어요.');
@@ -238,7 +250,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     hover = null; $('tip').hidden = true;
     if (!rows.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">이 조건의 거래가 없어요</text>`; return; }
 
-    const dots = mine.filter(x => { const h = homes.get(x.home); return h && h.r === state.region && h.b === state.size; });
+    const dots = mine.filter(x => { const h = homes.get(x.home); return h && h.r === state.region && h.b === state.size && (!state.dong || h.d === state.dong); });
     const top = Math.max(...rows.map(r => r[3]), ...dots.map(x => x.price)), raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw), max = Math.ceil(top / step) * step;
     const X = i => L + i * (W - L - R) / (n - 1), Y = v => H - B - v / max * (H - T - B);
@@ -300,7 +312,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
       row.className = h === sel ? 'on' : '';
       return row;
     }));
-    if (!list.length) body.append(tr([el('td', '조건에 맞는 단지가 없어요. 가격대를 전체로 바꾸거나 검색어를 지워 보세요.', { colSpan: 4 })]));
+    if (!list.length) body.append(tr([el('td', '조건에 맞는 단지가 없어요. 동네나 가격대를 전체로 바꾸거나 다른 평형을 골라 보세요.', { colSpan: 4 })]));
     $('more').hidden = list.length <= state.shown;
     drawDetail(sel);
   }
@@ -348,7 +360,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   function goTo(home) {
     const h = homes.get(home);
     if (!h) return;
-    Object.assign(state, { region: h.r, size: h.b, price: 0, q: '', sel: home, shown: STEP });
+    Object.assign(state, { region: h.r, dong: '', size: h.b, price: 0, q: '', sel: home, shown: STEP });
     $('q').value = '';
     draw();
     $('detail').scrollIntoView({ block: 'nearest' });
@@ -444,11 +456,13 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
 
   function draw() {
     document.querySelectorAll('.chip').forEach(b => b.sync?.());
-    drawKpis(); drawChart(); drawList();
+    drawDongs(); drawKpis(); drawChart(); drawList();
   }
 
   function start(saved) {
     for (const k of Object.keys(state)) if (saved && k in saved) state[k] = saved[k];
+    if (!D.regions.some(r => r.id === state.region)) Object.assign(state, { region: D.regions[0].id, dong: '' });
+    if (!D.dongs[state.region]?.[state.dong]) state.dong = '';
     $('note').className = 'note' + (D.sample ? ' sample' : '');
     $('note').textContent = D.sample ? '예시 데이터예요. 단지 이름과 가격은 모두 지어낸 값이고 실제 시세가 아니에요.' : '국토교통부에 신고된 실제 매매 거래예요.';
     $('updated').textContent = (D.sample ? '예시 만든 시각 ' : '데이터 받은 시각 ') + D.updated;
@@ -456,6 +470,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
     chips($('regions'), D.regions.map(r => [r.id, r.name]), 'region');
     chips($('sizes'), SIZES.map((s, i) => [i, s]), 'size');
     chips($('prices'), PRICES.map((p, i) => [i, p[0]]), 'price');
+    $('dong').onchange = e => { Object.assign(state, { dong: e.target.value, sel: null, shown: STEP }); draw(); };
     $('q').value = state.q;
     fillForm();
     FIELDS.forEach(k => { $(k).oninput = e => { state[k] = e.target.value; if (k === 'bid') drawResult(homes.get(state.formFor)); }; });

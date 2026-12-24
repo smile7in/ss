@@ -53,7 +53,9 @@ DISTRICTS = {
     "11170": "서울 용산구",
 }
 REGIONS = [
-    ("gsh", "강동·송파·하남"),
+    ("sp", "송파"),
+    ("gd", "강동"),
+    ("hn", "하남"),
     ("wr", "위례·산성"),
     ("ys", "용산"),
     ("bd", "분당"),
@@ -83,10 +85,9 @@ def region_of(code, dong):
     """지역코드와 법정동 이름으로 지역군을 정합니다. 관심 지역이 아니면 None."""
     if dong in WIRYE.get(code, ()):
         return "wr"
-    if code in ("11740", "11710", "41450"):
-        return "gsh"
-    if code == "11170":
-        return "ys"
+    whole = {"11710": "sp", "11740": "gd", "41450": "hn", "11170": "ys"}
+    if code in whole:
+        return whole[code]
     if code == "41135":
         return "pg" if dong in PANGYO else "bd"
     return None
@@ -224,21 +225,25 @@ def summarize(trades, today, sample):
     price_from = months_before(today, PRICE_MONTHS)
     recent_from = months_before(today, RECENT_MONTHS)
 
-    buckets, homes = {}, {}
+    buckets, dong_buckets, homes = {}, {}, {}
     for t in trades:
         band = size_band(t["area"])
         i = index.get(t["date"][:7].replace("-", ""))
         if i is not None:
             buckets.setdefault((t["region"], band), {}).setdefault(i, []).append(t["price"])
+            dong_buckets.setdefault((t["region"], t["dong"], band), {}).setdefault(i, []).append(t["price"])
         # 같은 단지, 같은 전용면적(1㎡ 단위로 버림)끼리 묶습니다
         home = (t["region"], t["code"], t["seq"] or t["dong"] + t["name"], int(t["area"]))
         homes.setdefault(home, []).append(t)
 
-    trend = {}
+    def monthly(by_month):
+        return [[i, min(p), round(statistics.median(p)), max(p), len(p)] for i, p in sorted(by_month.items())]
+
+    trend, dong_trend = {}, {}
     for (region, band), by_month in buckets.items():
-        trend.setdefault(region, {})[band] = [
-            [i, min(p), round(statistics.median(p)), max(p), len(p)] for i, p in sorted(by_month.items())
-        ]
+        trend.setdefault(region, {})[band] = monthly(by_month)
+    for (region, dong, band), by_month in sorted(dong_buckets.items()):
+        dong_trend.setdefault(region, {}).setdefault(dong, {})[band] = monthly(by_month)
 
     out = []
     for (region, code, _, _), deals in homes.items():
@@ -261,6 +266,7 @@ def summarize(trades, today, sample):
         "months": months,
         "regions": [{"id": i, "name": n} for i, n in REGIONS],
         "trend": trend,
+        "dongs": dong_trend,
         "homes": out,
     }
 
