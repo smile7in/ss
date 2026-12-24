@@ -165,6 +165,13 @@ def request_page(key, code, month, page, rows=PAGE_ROWS):
                 return res.read()
         except urllib.error.HTTPError as err:
             reason = f"HTTP {err.code}"
+            # 키가 틀려도 포털은 HTTP 403으로 답하므로, 본문에서 포털 오류 이름만 찾아 알려줍니다
+            found = re.search(r"\b[A-Z][A-Z_]+_ERROR\b", err.read().decode("utf-8", "replace"))
+            if found and "SERVICE_KEY" in found[0]:
+                raise ApiError(f"인증키가 틀렸거나 아직 등록되지 않았습니다. 방금 신청했다면 한 시간쯤 뒤에 "
+                               f"다시 해 보세요 ({found[0]})") from None
+            if found:
+                reason += f", {found[0]}"
             if err.code in (400, 401, 403, 404):
                 break
         except OSError as err:    # 연결 실패, 시간 초과

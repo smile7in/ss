@@ -76,6 +76,13 @@ class Tests(unittest.TestCase):
         self.assertNotIn("SECRET", str(caught.exception))
         self.assertTrue(caught.exception.__suppress_context__)
 
+    def test_rejected_key_is_explained(self):
+        body = io.BytesIO(b"<a>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</a><b>30</b>")
+        err = urllib.error.HTTPError("https://x/", 403, "no", {}, body)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaisesRegex(ft.ApiError, "인증키가 틀렸거나"):
+                ft.request_page("SECRET", "11710", "202612", 1)
+
     def test_key_from_file(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict("os.environ", {ft.KEY_NAME: ""}):
             path = Path(folder) / "인증키.txt"
