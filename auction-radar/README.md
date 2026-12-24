@@ -19,7 +19,7 @@
 
 ## 실거래가 시제품 쓰는 법
 
-지금 `data/trades.js`에는 **지어낸 예시 데이터**가 들어 있어요. 화면 위쪽에도 예시라고 표시돼요. 실제 데이터로 바꾸려면:
+지금 `data/trades.js`에는 2026-12-24에 받은 **실제 실거래가**가 들어 있어요(2017년 1월~2026년 12월 계약, 국토교통부 자료). `live.html`을 열면 바로 볼 수 있어요. 최신 거래로 갱신하려면:
 
 1. [공공데이터포털](https://www.data.go.kr/data/15126468/openapi.do)에서 "국토교통부_아파트 매매 실거래가 상세 자료"를 활용신청해 인증키를 받아요. 무료예요.
 2. 이 폴더에 `인증키.txt`를 만들어 키만 붙여 넣고 저장해요. 이 파일은 GitHub에 올라가지 않게 막아 두었어요. 저장소가 공개라서 **다른 파일에는 적으면 안 돼요.** (환경 변수 `DATA_GO_KR_KEY`도 돼요.)
@@ -28,7 +28,7 @@
 ```
 python3 fetch_trades.py --check    # 인증키 확인
 python3 fetch_trades.py            # 실제 데이터 받기 (처음에는 약 720번 호출)
-python3 fetch_trades.py --sample   # 예시 데이터로 되돌리기
+python3 fetch_trades.py --sample   # 지어낸 예시 데이터로 바꾸기 (화면에 예시라고 표시)
 python3 -m unittest                # 자동 점검
 ```
 

@@ -123,7 +123,7 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   const $ = id => document.getElementById(id);
   const SIZES = ['20평 미만', '20평대', '30평대', '40평대', '50평 이상'];
   const PRICES = [['전체', 0, Infinity], ['9억 이하', 0, 90000], ['9억~15억', 90000, 150000], ['15억~25억', 150000, 250000], ['25억 초과', 250000, Infinity]];
-  const STEP = 30, WAITING = 2;
+  const STEP = 30, WAITING = 2, FEW = 10;
   const state = { region: 'wr', size: 2, price: 0, q: '', bid: '', sel: null, shown: STEP };
 
   // 가격은 모두 만원 단위
@@ -159,11 +159,13 @@ ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
   function drawKpis() {
     const rows = trendRows(), last = D.months.length - 1 - WAITING;
     const now = rows.find(r => r[0] === last), before = rows.find(r => r[0] === last - 12);
-    const diff = now && before ? (now[2] / before[2] - 1) * 100 : null;
+    // 한 달 거래가 적으면 어떤 단지가 팔렸는지에 따라 값이 크게 튀어서 비교하지 않습니다
+    const enough = now && before && now[4] >= FEW && before[4] >= FEW;
+    const diff = enough ? (now[2] / before[2] - 1) * 100 : null;
     const items = [
       ['최근 6개월 거래', inGroup().reduce((a, h) => a + h.c, 0).toLocaleString('ko-KR') + '건', '해제된 계약 제외'],
-      ['중간 가격', now ? won(now[2]) : '거래 없음', ym(D.months[last]) + ' 계약 기준'],
-      ['1년 전 같은 달보다', diff == null ? '비교 불가' : (diff > 0 ? '+' : '') + diff.toFixed(1) + '%', '팔린 단지 구성에 따라 출렁일 수 있어요'],
+      ['중간 가격', now ? won(now[2]) : '거래 없음', ym(D.months[last]) + ' 계약 ' + (now ? now[4] : 0) + '건 기준'],
+      ['1년 전 같은 달보다', diff == null ? '비교 불가' : (diff > 0 ? '+' : '') + diff.toFixed(1) + '%', diff == null ? `한 달 거래가 ${FEW}건보다 적으면 비교하지 않아요` : '팔린 단지 구성에 따라 출렁일 수 있어요'],
     ];
     $('kpis').replaceChildren(...items.map(([a, b, c]) => {
       const box = el('div', null, { className: 'card' });
