@@ -22,7 +22,7 @@ def page(items, total=None):
             f"<totalCount>{len(items) if total is None else total}</totalCount></body></response>").encode()
 
 
-def trade(date, price, area=84.97, region="gsh"):
+def trade(date, price, area=84.97, region="sp"):
     return dict(date=date, price=price, area=area, floor="3", name="가단지", dong="잠실동", seq="1",
                 built="2010", direct=False, region=region, code="11710")
 
@@ -49,7 +49,7 @@ class Tests(unittest.TestCase):
             ft.fetch_month(lambda c, m, p: pages[p], "11710", "202612")
 
     def test_regions(self):
-        for args, want in {("11710", "잠실동"): "gsh", ("11710", "장지동"): "wr", ("41450", "학암동"): "wr",
+        for args, want in {("11710", "잠실동"): "sp", ("11740", "고덕동"): "gd", ("41450", "망월동"): "hn", ("11710", "장지동"): "wr", ("41450", "학암동"): "wr",
                            ("41131", "신흥동"): "wr", ("41131", "태평동"): None, ("41135", "백현동"): "pg",
                            ("41135", "정자동"): "bd", ("11170", "이촌동"): "ys"}.items():
             self.assertEqual(ft.region_of(*args), want, args)
@@ -67,6 +67,13 @@ class Tests(unittest.TestCase):
                              trade("2026-06-23", 9000)], dt.date(2026, 12, 24), False)
         home = data["homes"][0]
         self.assertEqual((home["m"], home["c"], len(home["t"])), (200, 3, 4))
+
+    def test_dong_trend(self):
+        other = {**trade("2026-12-03", 500), "dong": "가락동"}
+        data = ft.summarize([trade("2026-12-01", 100), trade("2026-12-02", 300), other], dt.date(2026, 12, 24), False)
+        self.assertEqual(data["dongs"]["sp"]["잠실동"][2], [[119, 100, 200, 300, 2]])
+        self.assertEqual(data["dongs"]["sp"]["가락동"][2], [[119, 500, 500, 500, 1]])
+        self.assertEqual(data["trend"]["sp"][2], [[119, 100, 300, 500, 3]])
 
     def test_key_never_in_error(self):
         err = urllib.error.HTTPError("https://x/?serviceKey=SECRET", 401, "no", {}, io.BytesIO())
