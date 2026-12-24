@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>정책랩 결과 대시보드</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f4f6}
+a{color:#1e3a8a}a:hover{color:#172554}
+</style>
+</helmet>
+<div style="font-family: 'Noto Sans KR', system-ui, sans-serif; color: #111827; background: #f3f4f6; padding: 32px 24px 48px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<p style="margin: 0 0 4px; font-size: 14px; color: #4b5563">정책랩 결과</p>
+<h1 style="margin: 0; font-size: 32px; font-weight: 700; color: #111827">청년 참여 활성화</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #374151">내 자료와 AI가 찾은 자료로 쟁점을 정리하고, 우수사례와 정책대안을 뽑았어요</p>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4b5563">정리 2026-12-18 · 내 자료 4건 · AI 조사 11건</p>
+</div>
+
+<div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #9a3412">테스트용 화면이에요. ‘내 자료’ 4건은 가상 자료이고, AI가 찾은 정책·해외사례·연구 자료는 실제 자료예요.</div>
+
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="width: 84px; font-size: 14px; color: #374151">주제</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #1e3a8a; color: #ffffff; font-size: 14px">청년 참여 활성화</span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-size: 14px">청년 주거</span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-size: 14px">청년 일자리</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="width: 84px; font-size: 14px; color: #374151">자료 분류</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 14px">① 지자체 정책</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 14px">② 광역 정책</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 14px">③ 중앙정부 정책</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 14px">④ 해외사례</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: 14px">⑤ 연구·논문</span>
+<span style="font-size: 13px; color: #4b5563">최근 5년 우선</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="width: 84px; font-size: 14px; color: #374151">판단 기준</span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #1e3a8a; color: #1e3a8a; font-size: 14px">청년 결정 참여 <b>상</b></span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #1e3a8a; color: #1e3a8a; font-size: 14px">지역 적용 가능성 <b>상</b></span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-size: 14px">예산 부담 <b>중</b></span>
+<span style="padding: 7px 14px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-size: 14px">지속 기간 <b>하</b></span>
+<span style="font-size: 13px; color: #4b5563">담당자가 확인한 기준</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 14px; color: #374151">모은 자료</p>
+<p style="margin: 8px 0 4px; font-size: 32px; font-weight: 700; color: #111827">15건</p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">내 자료 4 · AI 조사 11</p>
+</div>
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 14px; color: #374151">핵심 쟁점</p>
+<p style="margin: 8px 0 4px; font-size: 32px; font-weight: 700; color: #c2410c">5개</p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">가장 큰 문제: 반영 여부를 모름</p>
+</div>
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 14px; color: #374151">우수사례</p>
+<p style="margin: 8px 0 4px; font-size: 32px; font-weight: 700; color: #1e3a8a">4개</p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">광역 1 · 해외 3</p>
+</div>
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px">
+<p style="margin: 0; font-size: 14px; color: #374151">정책대안</p>
+<p style="margin: 8px 0 4px; font-size: 32px; font-weight: 700; color: #1e3a8a">3개</p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">추천 순서 A → C → B</p>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<div style="flex: 999 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">쟁점 × 근거 지도</h2>
+<p style="margin: 4px 0 16px; font-size: 13px; color: #4b5563">칸 = 그 쟁점을 뒷받침하는 자료 수. 색이 진할수록 근거가 많아요.</p>
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: 180px repeat(6, minmax(72px, 1fr)); gap: 8px; min-width: 680px; font-size: 14px">
+<span></span>
+<span style="text-align: center; font-size: 13px; color: #374151">내 자료</span>
+<span style="text-align: center; font-size: 13px; color: #374151">지자체(시·군·구)</span>
+<span style="text-align: center; font-size: 13px; color: #374151">광역(시·도)</span>
+<span style="text-align: center; font-size: 13px; color: #374151">중앙정부</span>
+<span style="text-align: center; font-size: 13px; color: #374151">해외사례</span>
+<span style="text-align: center; font-size: 13px; color: #374151">연구·논문</span>
+
+<span style="align-self: center; font-weight: 500">1. 반영 여부를 모름</span>
+<span style="background: #93c5fd; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">2</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+
+<span style="align-self: center; font-weight: 500">2. 위원회가 형식적·공석</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+
+<span style="align-self: center; font-weight: 500">3. 참여 문턱(정보·시간)</span>
+<span style="background: #93c5fd; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">2</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #93c5fd; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">2</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+
+<span style="align-self: center; font-weight: 500">4. 결정권 없음</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+
+<span style="align-self: center; font-weight: 500">5. 남는 게 없음(보상)</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #f3f4f6; border-radius: 8px; padding: 12px 0; text-align: center; color: #6b7280">–</span>
+<span style="background: #dbeafe; border-radius: 8px; padding: 12px 0; text-align: center; font-weight: 700; color: #0f172a">1</span>
+</div>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #9a3412; background: #fff7ed; border-radius: 8px; padding: 8px 12px">빈 칸 알림: 지자체(시·군·구) 정책 자료가 0건이에요. 기초 지자체 사례를 더 찾아보면 좋아요.</p>
+<p style="margin: 14px 0 0; font-size: 13px; color: #374151">눈에 띄는 숫자: 정부위원회 위원 4,404명 중 청년위원 238명(5.4%) · 2025.10. 국감 보도</p>
+</div>
+
+<div style="flex: 1 1 360px; min-width: 0; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">우수사례</h2>
+<div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-weight: 700; font-size: 15px">서울 청년자율예산</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #dcfce7; color: #166534">광역</span></div>
+<p style="margin: 6px 0 0; font-size: 13px; color: #374151">청년정책네트워크가 숙의해 예산 사업을 제안 · 쟁점 4, 1</p>
+</div>
+<div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-weight: 700; font-size: 15px">헬싱키 청소년 예산</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #e0e7ff; color: #1e3a8a">해외</span></div>
+<p style="margin: 6px 0 0; font-size: 13px; color: #374151">12~17세가 직접 제안·투표하는 참여예산 · 쟁점 4, 3</p>
+</div>
+<div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-weight: 700; font-size: 15px">헬싱키 청년의회</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #e0e7ff; color: #1e3a8a">해외</span></div>
+<p style="margin: 6px 0 0; font-size: 13px; color: #374151">선출된 청년 30명이 시장단과 정기 협의 · 쟁점 2, 1</p>
+</div>
+<div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-weight: 700; font-size: 15px">청년 영향 평가(독일 등)</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #e0e7ff; color: #1e3a8a">해외</span></div>
+<p style="margin: 6px 0 0; font-size: 13px; color: #374151">법령이 청년에게 미칠 영향을 미리 점검 · 쟁점 4, 2</p>
+</div>
+</div>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">정책대안 비교</h2>
+<span style="font-size: 13px; color: #4b5563">비용·난이도는 AI 추정 · 근거와 출처는 정책랩 문서의 근거 자료 탭</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<div style="border: 2px solid #1e3a8a; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; padding: 3px 10px; border-radius: 6px; background: #1e3a8a; color: #ffffff">추천 1순위</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">A. 청년 제안 반영 리포트</h3>
+<p style="margin: 0; font-size: 14px; color: #374151">제안마다 반영·미반영과 그 이유를 정기적으로 공개</p>
+<p style="margin: 0; font-size: 13px; color: #374151">해결 쟁점 1, 5 · 비용 <b style="color: #166534">낮음</b></p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">예상 반론: 부서의 회신 부담</p>
+</div>
+<div style="border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; padding: 3px 10px; border-radius: 6px; background: #e0e7ff; color: #1e3a8a">추천 2순위</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">C. 참여 문턱 낮추기</h3>
+<p style="margin: 0; font-size: 14px; color: #374151">저녁·온라인 회의, 청년위원 충원, 활동 수당·확인서</p>
+<p style="margin: 0; font-size: 13px; color: #374151">해결 쟁점 2, 3, 5 · 비용 <b style="color: #9a3412">중간</b></p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">예상 반론: 수당 예산, 온라인 논의의 질</p>
+</div>
+<div style="border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; padding: 3px 10px; border-radius: 6px; background: #e0e7ff; color: #1e3a8a">추천 3순위</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">B. 지역 청년자율예산</h3>
+<p style="margin: 0; font-size: 14px; color: #374151">청년 네트워크가 숙의해 예산 사업을 직접 제안·선정</p>
+<p style="margin: 0; font-size: 13px; color: #374151">해결 쟁점 4, 1 · 비용 <b style="color: #991b1b">높음</b></p>
+<p style="margin: 0; font-size: 13px; color: #4b5563">예상 반론: 예산 확보, 참여 청년의 대표성</p>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #374151; background: #f9fafb; border-radius: 8px; padding: 10px 12px">AI 제안(자료로 검증 안 됨): 청년 관련 조례를 만들거나 고칠 때 청년 영향 점검표를 붙이는 ‘지역판 청년 영향 평가’</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="font-size: 14px; color: #374151">이 결과로 이어서 만들기</span>
+<a href="#" style="text-decoration: none; padding: 10px 16px; border-radius: 10px; background: #1e3a8a; color: #ffffff; font-size: 14px">기획안 초안</a>
+<a href="#" style="text-decoration: none; padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db; color: #111827; background: #ffffff; font-size: 14px">회의 안내 문자</a>
+<a href="#" style="text-decoration: none; padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db; color: #111827; background: #ffffff; font-size: 14px">발표자료</a>
+<a href="https://claude.ai/artifact/BviWzfHYeES1P5yKQYFv2Y" style="font-size: 14px; margin-left: auto">근거 자료 보기</a>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1430}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

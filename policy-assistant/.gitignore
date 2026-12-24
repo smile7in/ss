@@ -1,0 +1,19 @@
+# 비밀 정보
+.env
+
+# 업무 자료와 결과물 (GitHub에 올리지 않음)
+projects/*
+!projects/.gitkeep
+
+# 아카이브 검색 데이터
+.chroma/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db

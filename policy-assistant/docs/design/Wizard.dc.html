@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>정책랩 단계별 진행</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3f4f6}
+a{color:#1e3a8a}a:hover{color:#172554}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: 'Noto Sans KR', system-ui, sans-serif; color: #111827; background: #f3f4f6; padding: 32px 24px 48px; box-sizing: border-box">
+<div style="max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+
+<div>
+<p style="margin: 0 0 4px; font-size: 14px; color: #4b5563">정책랩</p>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">단계별로 진행하기</h1>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+<button onClick="{{ s.go }}" style="{{ s.style }}">
+<span style="display: block; font-size: 12px">{{ s.num }}</span>
+<span style="display: block; font-size: 15px; font-weight: 700">{{ s.label }}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{ is1 }}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">무엇이 궁금한가요?</h2>
+<label for="q" style="font-size: 14px; color: #374151">정책 질문이나 주제를 적어 주세요</label>
+<textarea id="q" rows="3" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 10px; resize: vertical">청년 참여를 활성화하려면 무엇이 필요할까?</textarea>
+<p style="margin: 0; font-size: 13px; color: #4b5563">예시: 청년 주거 지원의 우수사례는? · 작년 간담회에서 나온 청년 의견 정리 · 다음 주 회의 안내 문자</p>
+</sc-if>
+
+<sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">어떤 자료를 모을까요?</h2>
+<p style="margin: 0; font-size: 14px; color: #374151">AI가 질문에 맞게 미리 골라 뒀어요. 눌러서 넣고 뺄 수 있어요.</p>
+<p style="margin: 4px 0 0; font-size: 14px; font-weight: 700">내가 가진 자료 (아카이브)</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ mine }}" as="m" hint-placeholder-count="5">
+<button onClick="{{ m.pick }}" style="{{ m.style }}">{{ m.mark }} {{ m.label }}</button>
+</sc-for>
+</div>
+<p style="margin: 8px 0 0; font-size: 14px; font-weight: 700">AI가 찾아올 정책 자료</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ web }}" as="w" hint-placeholder-count="5">
+<button onClick="{{ w.pick }}" style="{{ w.style }}">{{ w.mark }} {{ w.label }}</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4b5563">기간: 최근 5년 우선 · 선택 {{ srcCount }}종</p>
+</sc-if>
+
+<sc-if value="{{ is3 }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">무엇을 만들까요?</h2>
+<p style="margin: 0; font-size: 14px; color: #374151">여러 개를 골라도 돼요. 모두 한글 파일로 받아요.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px">
+<sc-for list="{{ outs }}" as="o" hint-placeholder-count="5">
+<button onClick="{{ o.pick }}" style="{{ o.style }}">
+<span style="display: block; font-size: 15px; font-weight: 700">{{ o.mark }} {{ o.label }}</span>
+<span style="display: block; margin-top: 4px; font-size: 13px; color: #4b5563">{{ o.desc }}</span>
+</button>
+</sc-for>
+</div>
+<div style="background: #f9fafb; border-radius: 10px; padding: 14px 16px">
+<p style="margin: 0 0 6px; font-size: 13px; color: #4b5563">정책제언 미리보기</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.7">① 청년 제안 반영 리포트 → ② 참여 문턱 낮추기 → ③ 지역 청년자율예산 순으로 제안. <a href="Main.dc.html">결과 대시보드 보기</a></p>
+</div>
+</sc-if>
+
+<sc-if value="{{ is4 }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">비판적으로 검증하기</h2>
+<p style="margin: 0; font-size: 14px; color: #374151">AI가 반대 입장에서 결과를 다시 읽고 약한 곳을 짚었어요.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
+<div style="border: 1px solid #fecaca; background: #fef2f2; border-radius: 10px; padding: 14px">
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #991b1b">예상 반론</p>
+<p style="margin: 0; font-size: 13px; color: #374151; line-height: 1.6">반영 리포트는 부서에 일만 늘리고, 미반영 사유 공개가 오히려 불신을 키울 수 있다</p>
+</div>
+<div style="border: 1px solid #fed7aa; background: #fff7ed; border-radius: 10px; padding: 14px">
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #9a3412">근거가 약한 곳</p>
+<p style="margin: 0; font-size: 13px; color: #374151; line-height: 1.6">지자체(시·군·구) 정책 자료 0건. 비용 판단은 AI 추정이라 재정 자료 확인 필요</p>
+</div>
+<div style="border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 10px; padding: 14px">
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 700">확인할 숫자</p>
+<p style="margin: 0; font-size: 13px; color: #374151; line-height: 1.6">청년위원 5.4%는 언론 보도 수치. 국무조정실 원자료로 확인</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="padding: 10px 16px; border-radius: 10px; border: 1px solid #1e3a8a; background: #ffffff; color: #1e3a8a; font-size: 14px">빈 칸 자료 더 찾기</button>
+<button style="padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db; background: #ffffff; color: #111827; font-size: 14px">반론 반영해 고치기</button>
+</div>
+</sc-if>
+
+</div>
+
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<button onClick="{{ prev }}" style="{{ prevStyle }}">이전</button>
+<button onClick="{{ next }}" style="padding: 12px 22px; border-radius: 10px; border: none; background: #1e3a8a; color: #ffffff; font-size: 15px">{{ nextLabel }}</button>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      step: 1,
+      mine: { '회의록': true, '녹음파일': true, '인터뷰': true, '컨설팅 자료': true, '현장점검 보고서': false },
+      web: { '지자체 정책': true, '광역 정책': true, '중앙정부 정책': true, '해외사례': true, '연구·논문': true },
+      outs: { '정책제언': true, '기획안 초안': false, '회의 결과 보고': false, '회의 안내 문자·메일': false, '발표자료': false }
+    };
+  }
+  chip(on) {
+    return on
+      ? 'padding: 9px 14px; border-radius: 999px; border: 2px solid #1e3a8a; background: #eef2ff; color: #1e3a8a; font-size: 14px'
+      : 'padding: 10px 15px; border-radius: 999px; border: 1px solid #d1d5db; background: #ffffff; color: #374151; font-size: 14px';
+  }
+  toggle(group, key) {
+    const g = Object.assign({}, this.state[group]);
+    g[key] = !g[key];
+    this.setState({ [group]: g });
+  }
+  renderVals() {
+    const st = this.state;
+    const names = ['질문하기', '자료 고르기', '결과 만들기', '검증하기'];
+    const steps = names.map((label, i) => {
+      const n = i + 1, cur = n === st.step, done = n < st.step;
+      return {
+        num: (done ? '완료 · ' : '') + n + '단계', label,
+        go: () => this.setState({ step: n }),
+        style: 'text-align: left; padding: 12px 14px; border-radius: 10px; ' + (cur ? 'border: 2px solid #1e3a8a; background: #1e3a8a; color: #ffffff' : done ? 'border: 1px solid #c7d2fe; background: #eef2ff; color: #1e3a8a' : 'border: 1px solid #e5e7eb; background: #ffffff; color: #4b5563')
+      };
+    });
+    const list = (group, desc) => Object.keys(st[group]).map((k) => ({
+      label: k, desc: desc ? desc[k] : '', mark: st[group][k] ? '✓' : '+',
+      style: group === 'outs'
+        ? 'text-align: left; padding: 14px; border-radius: 12px; ' + (st[group][k] ? 'border: 2px solid #1e3a8a; background: #eef2ff' : 'border: 1px solid #d1d5db; background: #ffffff')
+        : this.chip(st[group][k]),
+      pick: () => this.toggle(group, k)
+    }));
+    const outDesc = { '정책제언': '쟁점·우수사례·대안 2~3개', '기획안 초안': '기관 양식에 맞춘 초안', '회의 결과 보고': '녹음에서 결정사항·할 일', '회의 안내 문자·메일': '지자체·전문가용', '발표자료': '위원회·보고용 PPT' };
+    const srcCount = Object.values(st.mine).filter(Boolean).length + Object.values(st.web).filter(Boolean).length;
+    return {
+      steps, is1: st.step === 1, is2: st.step === 2, is3: st.step === 3, is4: st.step === 4,
+      mine: list('mine'), web: list('web'), outs: list('outs', outDesc), srcCount,
+      next: () => this.setState({ step: st.step < 4 ? st.step + 1 : 1 }),
+      prev: () => this.setState({ step: Math.max(1, st.step - 1) }),
+      nextLabel: st.step === 1 ? '자료 고르기' : st.step === 2 ? '결과 만들기' : st.step === 3 ? '검증하기' : '처음부터',
+      prevStyle: 'padding: 12px 22px; border-radius: 10px; border: 1px solid #d1d5db; background: #ffffff; color: #111827; font-size: 15px' + (st.step === 1 ? '; visibility: hidden' : '')
+    };
+  }
+}
+</script>
+</body>
+</html>
