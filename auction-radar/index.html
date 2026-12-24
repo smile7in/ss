@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경매 시세 레이더 대시보드 (시안)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F4F6}
+.wrap{font-family:'Noto Sans KR',system-ui,sans-serif;color:#15171A;max-width:1360px;margin:0 auto;padding:24px 20px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lbl{width:64px;font-size:13px;font-weight:500;color:#4B5160}
+.muted{color:#4B5160}
+h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em}
+h2{margin:0;font-size:17px;font-weight:700}
+h3{margin:0;font-size:14px;font-weight:700}
+.chip{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid #CBD0D8;background:#fff;color:#262A31;cursor:pointer}
+.chip.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.cell{font:inherit;width:100%;min-height:50px;border-radius:8px;border:2px solid transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;padding:4px}
+.cell.on{border-color:#C2410C}
+.grid5{display:grid;grid-template-columns:92px repeat(4,minmax(0,1fr));gap:4px;align-items:center}
+.dot{position:absolute;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;padding:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:9px 12px;border-bottom:1px solid #E5E7EB;text-align:left;white-space:nowrap}
+.t thead th{font-weight:500;color:#4B5160;background:#F8F9FB}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.linkbtn{font:inherit;background:none;border:0;padding:0;min-height:32px;color:#1D4ED8;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px}
+.box{flex:1 1 140px;background:#F8F9FB;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+dl.kv{margin:0;display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 10px;font-size:13px}
+dl.kv dd{margin:0}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<script>
+(function () {
+  'use strict';
+  var state = { region: 'wr', type: 'apt', size: null, price: null, sel: null, holder: 'none', rate: 5 };
+
+  // ---------- 예시 데이터 (실제 시세·물건 아님) ----------
+  var REG = [
+    { id: 'gsh', name: '강동·송파·하남', short: '강동', ppp: 5200 },
+    { id: 'wr', name: '위례·산성', short: '위례', ppp: 4300 },
+    { id: 'ys', name: '용산', short: '용산', ppp: 7800 },
+    { id: 'bd', name: '분당', short: '분당', ppp: 4600 },
+    { id: 'pg', name: '판교', short: '판교', ppp: 6200 }
+  ];
+  var ROWS = {
+    apt: [
+      { id: 'r1', label: '20평 미만', min: 0, max: 20, mid: 16 },
+      { id: 'r2', label: '20평대', min: 20, max: 30, mid: 25 },
+      { id: 'r3', label: '30평대', min: 30, max: 40, mid: 34 },
+      { id: 'r4', label: '40평대', min: 40, max: 50, mid: 45 },
+      { id: 'r5', label: '50평 이상', min: 50, max: 999, mid: 56 }
+    ],
+    bld: [
+      { id: 'b1', label: '대지 50평 미만', min: 0, max: 50, mid: 40 },
+      { id: 'b2', label: '대지 50~100평', min: 50, max: 100, mid: 75 },
+      { id: 'b3', label: '대지 100~200평', min: 100, max: 200, mid: 140 },
+      { id: 'b4', label: '대지 200평 이상', min: 200, max: 99999, mid: 240 }
+    ]
+  };
+  var COLS = {
+    apt: [
+      { id: 'c1', label: '9억 이하', min: 0, max: 90000 },
+      { id: 'c2', label: '9~15억', min: 90000, max: 150000 },
+      { id: 'c3', label: '15~25억', min: 150000, max: 250000 },
+      { id: 'c4', label: '25억 초과', min: 250000, max: 1e12 }
+    ],
+    bld: [
+      { id: 'd1', label: '30억 이하', min: 0, max: 300000 },
+      { id: 'd2', label: '30~50억', min: 300000, max: 500000 },
+      { id: 'd3', label: '50~100억', min: 500000, max: 1000000 },
+      { id: 'd4', label: '100억 초과', min: 1000000, max: 1e12 }
+    ]
+  };
+
+  var items = (function build() {
+    var s = 20261218;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    var L = 'ABCDEFGHIJKLMNOP';
+    var COND = ['양호 (리모델링 2021년)', '보통', '수리 필요 (욕실·주방)'];
+    var MOVE = ['공실 · 잔금 후 바로 입주', '소유자 거주 · 명도 약 2~3개월', '임차인 거주 · 계약 만료 후 협의'];
+    var out = [];
+    REG.forEach(function (r) {
+      var i, row, py, market, disc, v, land;
+      for (i = 0; i < 12; i++) {
+        row = ROWS.apt[Math.floor(rnd() * 5)];
+        py = row.mid + Math.round((rnd() - 0.5) * 6);
+        market = Math.round(r.ppp * py * (0.92 + rnd() * 0.16) / 100) * 100;
+        disc = Math.round((-0.04 + rnd() * 0.34) * 100) / 100;
+        v = rnd();
+        out.push({
+          id: r.id + '-a' + i, region: r.id, regionName: r.name, type: 'apt',
+          name: r.short + ' 예시' + L[i] + '단지', src: rnd() < 0.6 ? '법원경매' : '공매',
+          size: py, sizeShort: py + '평', sizeLabel: '공급 ' + py + '평 (전용 약 ' + Math.round(py * 0.76) + '평)',
+          floor: (2 + Math.floor(rnd() * 22)) + '층', market: market, min: Math.round(market * (1 - disc) / 100) * 100, disc: disc,
+          cond: COND[Math.floor(rnd() * 3)], move: MOVE[Math.floor(rnd() * 3)],
+          safety: v < 0.6 ? '안전' : v < 0.85 ? '주의' : '위험',
+          bid: '2027-01-' + String(5 + Math.floor(rnd() * 24)).padStart(2, '0')
+        });
+      }
+      for (i = 0; i < 6; i++) {
+        row = ROWS.bld[Math.floor(rnd() * 4)];
+        land = Math.round(row.mid * (0.86 + rnd() * 0.28));
+        market = Math.round(r.ppp * 2.2 * land * (0.9 + rnd() * 0.2) / 1000) * 1000;
+        disc = Math.round((-0.03 + rnd() * 0.3) * 100) / 100;
+        v = rnd();
+        out.push({
+          id: r.id + '-b' + i, region: r.id, regionName: r.name, type: 'bld',
+          name: r.short + ' 예시 꼬마빌딩 ' + L[i], src: rnd() < 0.7 ? '법원경매' : '공매',
+          size: land, sizeShort: '대지 ' + land + '평', sizeLabel: '대지 ' + land + '평 · 연면적 약 ' + Math.round(land * (2.2 + rnd())) + '평',
+          floor: '지하1층~지상' + (3 + Math.floor(rnd() * 4)) + '층', market: market, min: Math.round(market * (1 - disc) / 1000) * 1000, disc: disc,
+          cond: COND[Math.floor(rnd() * 3)], move: ['공실 2개 층 · 임차인 4곳', '전 층 임대 중 · 승계 가능', '1층 상가 공실'][Math.floor(rnd() * 3)],
+          safety: v < 0.5 ? '안전' : v < 0.8 ? '주의' : '위험',
+          bid: '2027-01-' + String(5 + Math.floor(rnd() * 24)).padStart(2, '0')
+        });
+      }
+    });
+    return out;
+  })();
+
+  // ---------- 도우미 ----------
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(v) {
+    var eok = Math.floor(v / 10000), man = Math.round(v % 10000);
+    if (eok === 0) return man.toLocaleString('ko-KR') + '만 원';
+    return eok + '억' + (man ? ' ' + man.toLocaleString('ko-KR') + '만' : '') + ' 원';
+  }
+  function short(v) {
+    if (v >= 10000) return (v / 10000).toFixed(v >= 100000 ? 0 : 1) + '억';
+    return Math.round(v).toLocaleString('ko-KR') + '만';
+  }
+  function f(n) { return n.toFixed(1); }
+  function trend(region, type, row, salt) {
+    var KP = [[0, 0.55], [57, 0.95], [72, 0.74], [96, 0.84], [119, 1]];
+    function g(m) {
+      for (var k = 1; k < KP.length; k++) {
+        if (m <= KP[k][0]) { var a = KP[k - 1], b = KP[k]; return a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]); }
+      }
+      return 1;
+    }
+    var s = 1000 + salt * 7919;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    var cur = type === 'apt' ? region.ppp * row.mid : region.ppp * 2.2;
+    var gap = type === 'apt' ? 0.025 : 0.18;
+    var pts = [];
+    for (var m = 0; m < 120; m++) {
+      var miss = m < 118 && rnd() < gap;
+      var med = cur * (g(m) + 0.015 * Math.sin(m * 0.9 + salt));
+      var lo = med * (0.9 - rnd() * 0.03), hi = med * (1.08 + rnd() * 0.04);
+      pts.push(miss ? null : { m: m, med: med, lo: lo, hi: hi });
+    }
+    return pts;
+  }
+  var SAFE = { '안전': 'background:#DCFCE7;color:#166534', '주의': 'background:#FEF3C7;color:#92400E', '위험': 'background:#FEE2E2;color:#991B1B' };
+  var NOTES = {
+    '안전': ['말소기준권리 뒤의 권리는 낙찰로 모두 소멸', '선순위 임차인 없음'],
+    '주의': ['점유자 명도 협의 필요', '근저당 채권최고액 합계가 감정가의 90% 이상'],
+    '위험': ['선순위 임차인 있음 · 보증금 인수 가능', '유치권 신고 있음 · 현장 확인 필요']
+  };
+  function discText(d) { return d >= 0 ? Math.round(d * 100) + '% 저렴' : Math.round(-d * 100) + '% 비쌈'; }
+  function discColor(d) { return d >= 0.2 ? '#C2410C' : d >= 0 ? '#1E3A8A' : '#4B5160'; }
+  function chip(label, on, act, val) {
+    return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
+  }
+
+  // ---------- 화면 그리기 ----------
+  function render() {
+    var type = state.type, rows = ROWS[type], cols = COLS[type];
+    var region = REG.filter(function (r) { return r.id === state.region; })[0];
+    function rowOf(it) { return rows.filter(function (r) { return it.size >= r.min && it.size < r.max; })[0].id; }
+    function colOf(it) { return cols.filter(function (c) { return it.min >= c.min && it.min < c.max; })[0].id; }
+    var base = items.filter(function (it) { return it.region === state.region && it.type === type; });
+    var list = base.filter(function (it) { return (!state.size || rowOf(it) === state.size) && (!state.price || colOf(it) === state.price); })
+      .sort(function (a, b) { return b.disc - a.disc; });
+    var selItem = list.filter(function (it) { return it.id === state.sel; })[0] || list[0] || null;
+    var h = [];
+
+    // 머리말
+    h.push('<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 24px"><div style="display:flex;flex-direction:column;gap:4px"><h1>경매 시세 레이더</h1><p class="muted" style="margin:0;font-size:14px">관심 지역의 경매·공매 물건을 실거래 시세와 비교해 매일 알려드려요</p></div><p class="muted" style="margin:0;font-size:13px">마지막 갱신 2026-12-18 06:12 · 실거래가 매일 06시, 공매 하루 3회</p></header>');
+    h.push('<div style="background:#FFF7ED;border:1px solid #FED7AA;color:#7C2D12;border-radius:10px;padding:10px 14px;font-size:13px">화면 확인용 시안이에요. 단지명·가격·할인율 등 모든 숫자는 예시 데이터이고 실제 시세나 물건이 아니에요.</div>');
+
+    // 필터
+    h.push('<section class="card" style="gap:12px">');
+    h.push('<div class="row"><span class="lbl">지역군</span>' + REG.map(function (r) { return chip(r.name, r.id === state.region, 'region', r.id); }).join('') + '</div>');
+    h.push('<div class="row"><span class="lbl">유형</span>' + chip('아파트', type === 'apt', 'type', 'apt') + chip('통건물', type === 'bld', 'type', 'bld') + '</div>');
+    h.push('<div class="row"><span class="lbl">' + (type === 'apt' ? '평형' : '대지면적') + '</span>' + chip('전체', !state.size, 'size', '') + rows.map(function (r) { return chip(r.label, state.size === r.id, 'size', r.id); }).join('') + '</div>');
+    h.push('<div class="row"><span class="lbl">가격대</span>' + chip('전체', !state.price, 'price', '') + cols.map(function (c) { return chip(c.label, state.price === c.id, 'price', c.id); }).join('') + '</div>');
+    h.push('</section>');
+
+    // 요약 숫자
+    var deals = list.filter(function (it) { return it.disc >= 0.2; });
+    var avg = list.length ? list.reduce(function (a, it) { return a + it.disc; }, 0) / list.length : 0;
+    var kpis = [
+      ['진행 중인 물건', list.length + '건', '경매·공매 합계', '#15171A'],
+      ['특가 물건', deals.length + '건', '시세보다 20% 이상 저렴', '#C2410C'],
+      ['평균 할인율', Math.round(avg * 100) + '%', '최저 입찰가 기준', '#1E3A8A'],
+      ['최대 할인율', list.length ? Math.round(list[0].disc * 100) + '%' : '-', list.length ? list[0].name : '물건 없음', '#1E3A8A']
+    ];
+    h.push('<section style="display:flex;flex-wrap:wrap;gap:12px">' + kpis.map(function (k) {
+      return '<div class="card" style="flex:1 1 200px;gap:4px;padding:14px 16px"><span class="muted" style="font-size:13px">' + k[0] + '</span><span style="font-size:26px;font-weight:700;letter-spacing:-0.02em;color:' + k[3] + '">' + esc(k[1]) + '</span><span class="muted" style="font-size:12px">' + esc(k[2]) + '</span></div>';
+    }).join('') + '</section>');
+
+    // 추이 그래프 계산
+    var tRow = state.size ? rows.filter(function (r) { return r.id === state.size; })[0] : (type === 'apt' ? rows[2] : rows[1]);
+    var salt = REG.indexOf(region) * 10 + rows.indexOf(tRow) + (type === 'apt' ? 0 : 50);
+    var pts = trend(region, type, tRow, salt);
+    var trendItems = base.filter(function (it) { return rowOf(it) === tRow.id && (!state.price || colOf(it) === state.price); });
+    function unit(it) { return type === 'apt' ? it.min : it.min / it.size; }
+    var yMin = Infinity, yMax = -Infinity;
+    pts.forEach(function (p) { if (p) { yMin = Math.min(yMin, p.lo); yMax = Math.max(yMax, p.hi); } });
+    trendItems.forEach(function (it) { yMin = Math.min(yMin, unit(it)); yMax = Math.max(yMax, unit(it)); });
+    yMin *= 0.94; yMax *= 1.04;
+    function X(m) { return 56 + m * 608 / 119; }
+    function Y(v) { return 228 - (v - yMin) / (yMax - yMin) * 208; }
+    var band = '', medP = '', run = [];
+    function flush() {
+      if (run.length >= 2) {
+        band += 'M' + run.map(function (p) { return f(X(p.m)) + ' ' + f(Y(p.hi)); }).join('L') + 'L' + run.slice().reverse().map(function (p) { return f(X(p.m)) + ' ' + f(Y(p.lo)); }).join('L') + 'Z';
+        medP += 'M' + run.map(function (p) { return f(X(p.m)) + ' ' + f(Y(p.med)); }).join('L');
+      }
+      run = [];
+    }
+    pts.forEach(function (p) { if (p) run.push(p); else flush(); });
+    flush();
+    function circ(x, y, r) { return 'M' + f(x - r) + ' ' + f(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; }
+    var dotPath = '', dealPath = '';
+    trendItems.forEach(function (it, k) { var d = circ(X(119) - (k % 4) * 7, Y(unit(it)), 4.5); if (it.disc >= 0.2) dealPath += d; else dotPath += d; });
+    var grid = '', ylabels = '';
+    [0, 1, 2, 3].forEach(function (k) {
+      var v = yMin + (yMax - yMin) * (k + 0.5) / 4;
+      grid += 'M56 ' + f(Y(v)) + 'H664';
+      ylabels += '<text x="48" y="' + f(Y(v) + 4) + '" text-anchor="end" font-size="11" fill="#4B5160">' + short(v) + '</text>';
+    });
+    grid += 'M56 228H664';
+    var trendLabel = region.name + ' · ' + (type === 'apt' ? tRow.label + ' 아파트 매매가' : tRow.label + ' 통건물 대지 평당가') + (state.size ? '' : ' (평형을 고르면 바뀌어요)');
+    var xl = [[56, '2017'], [178.6, '2019'], [301.2, '2021'], [423.8, '2023'], [546.4, '2025'], [640, '2026.12']].map(function (a) {
+      return '<text x="' + a[0] + '" y="250" text-anchor="middle" font-size="11" fill="#4B5160">' + a[1] + '</text>';
+    }).join('');
+
+    h.push('<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">');
+    // 왼쪽 열
+    h.push('<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">');
+    h.push('<section class="card" style="gap:8px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px"><h2>10년 가격 추이 (월별)</h2><span class="muted" style="font-size:13px">' + esc(trendLabel) + '</span></div>' +
+      '<svg viewBox="0 0 680 262" style="width:100%;height:auto;display:block" role="img" aria-label="' + esc(trendLabel) + ' 10년 월별 추이">' +
+      '<path d="' + grid + '" stroke="#E5E7EB" stroke-width="1" fill="none"/>' +
+      '<rect x="' + f(X(118)) + '" y="14" width="' + f(664 - X(118) + 4) + '" height="216" fill="#EEF0F3"/>' +
+      '<text x="' + f((X(118) + 668) / 2) + '" y="28" text-anchor="middle" font-size="11" fill="#4B5160">신고 중</text>' +
+      '<path d="' + band + '" fill="#2563EB" fill-opacity="0.13"/>' +
+      '<path d="' + medP + '" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="' + dotPath + '" fill="#fff" stroke="#1D4ED8" stroke-width="1.5"/>' +
+      '<path d="' + dealPath + '" fill="#C2410C" stroke="#fff" stroke-width="1.5"/>' + ylabels + xl + '</svg>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px" class="muted">' +
+      '<span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:10px;background:#DBE5FB;border-radius:2px"></span>최저~최고 실거래가</span>' +
+      '<span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:2px;background:#1D4ED8"></span>중간값</span>' +
+      '<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border:1.5px solid #1D4ED8;border-radius:50%;box-sizing:border-box"></span>지금 나온 물건 (최저 입찰가)</span>' +
+      '<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:#C2410C;border-radius:50%"></span>특가 (20% 이상 저렴)</span>' +
+      '<span>빈칸은 거래가 없던 달</span></div></section>');
+
+    // 물건 목록
+    h.push('<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2>물건 목록</h2><span class="muted" style="font-size:13px">할인율이 큰 순서 · 이름을 누르면 오른쪽에 상세가 열려요</span></div>');
+    if (!list.length) h.push('<p class="muted" style="margin:0;padding:24px 0;text-align:center;font-size:14px">이 조건에 맞는 물건이 없어요. 평형이나 가격대를 \'전체\'로 바꿔 보세요.</p>');
+    h.push('<div style="overflow-x:auto"><table class="t"><thead><tr><th scope="col" style="width:22%">물건</th><th scope="col" style="width:10%">구분</th><th scope="col" style="width:10%">면적</th><th scope="col" style="width:15%">최저 입찰가</th><th scope="col" style="width:15%">시세</th><th scope="col" style="width:10%">할인율</th><th scope="col" style="width:8%">안전성</th><th scope="col" style="width:10%">입찰일</th></tr></thead><tbody>');
+    list.forEach(function (it) {
+      var on = selItem && selItem.id === it.id;
+      h.push('<tr style="background:' + (on ? '#EEF2FF' : '#fff') + '"><th scope="row" style="font-weight:500"><button class="linkbtn" data-act="sel" data-val="' + it.id + '">' + esc(it.name) + '</button></th><td>' + it.src + '</td><td>' + esc(it.sizeShort) + '</td><td>' + money(it.min) + '</td><td class="muted">' + money(it.market) + '</td><td style="font-weight:700;color:' + discColor(it.disc) + '">' + discText(it.disc) + '</td><td><span class="pill" style="' + SAFE[it.safety] + '">' + it.safety + '</span></td><td class="muted">' + it.bid + '</td></tr>');
+    });
+    h.push('</tbody></table></div></section></div>');
+
+    // 오른쪽 열
+    h.push('<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px">');
+    // 지도
+    h.push('<section class="card"><div style="display:flex;flex-direction:column;gap:2px"><h2>' + (type === 'apt' ? '평형 × 가격 지도' : '대지면적 × 가격 지도') + '</h2><span class="muted" style="font-size:12px">칸 = 진행 중 물건 수 · 평균 할인율. 색이 진할수록 할인이 커요. 칸을 누르면 필터가 바뀌어요.</span></div>');
+    h.push('<div class="grid5 muted" style="font-size:11.5px;text-align:center"><span></span>' + cols.map(function (c) { return '<span>' + c.label + '</span>'; }).join('') + '</div>');
+    rows.forEach(function (r) {
+      h.push('<div class="grid5"><span style="font-size:12px;color:#2B2F36;text-align:right;padding-right:6px">' + r.label + '</span>');
+      cols.forEach(function (c) {
+        var inCell = base.filter(function (it) { return rowOf(it) === r.id && colOf(it) === c.id; });
+        var a = inCell.length ? inCell.reduce(function (x, it) { return x + it.disc; }, 0) / inCell.length : 0;
+        var alpha = inCell.length ? Math.max(0.1, Math.min(0.9, a / 0.25)) : 0;
+        var on = state.size === r.id && state.price === c.id;
+        h.push('<button class="cell' + (on ? ' on' : '') + '" style="background:' + (inCell.length ? 'rgba(30,58,138,' + alpha.toFixed(2) + ')' : '#F3F4F6') + ';color:' + (alpha > 0.5 ? '#fff' : '#15171A') + '" data-act="cell" data-val="' + r.id + '|' + c.id + '" aria-label="' + r.label + ' ' + c.label + ' ' + inCell.length + '건"><span style="font-weight:700;font-size:13px">' + (inCell.length ? inCell.length + '건' : '–') + '</span><span>' + (inCell.length ? Math.round(a * 100) + '%' : '') + '</span></button>');
+      });
+      h.push('</div>');
+    });
+    h.push('</section>');
+
+    // 점 그래프
+    var xs = base.map(function (it) { return it.size; });
+    var xMin = Math.min.apply(null, xs) - 2, xMax = Math.max.apply(null, xs) + 2, dMin = -0.06, dMax = 0.32;
+    function topOf(d) { return ((dMax - d) / (dMax - dMin) * 100).toFixed(1); }
+    h.push('<section class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>할인율 점 그래프</h2><span class="muted" style="font-size:12px">위로 갈수록 싼 물건 · 점을 누르면 상세</span></div>' +
+      '<div style="position:relative;height:220px;margin:8px 8px 0 36px;border-left:1px solid #CBD0D8;border-bottom:1px solid #CBD0D8">' +
+      '<div style="position:absolute;left:0;right:0;top:' + topOf(0.2) + '%;border-top:1.5px dashed #C2410C"></div>' +
+      '<span style="position:absolute;right:4px;top:' + topOf(0.2) + '%;transform:translateY(-120%);font-size:11px;color:#9A3412">특가 기준 20%</span>' +
+      '<span class="muted" style="position:absolute;left:-34px;top:0;font-size:11px">32%</span>' +
+      '<span class="muted" style="position:absolute;left:-26px;top:' + topOf(0) + '%;transform:translateY(-50%);font-size:11px">0%</span>' +
+      list.map(function (it) {
+        var deal = it.disc >= 0.2, on = selItem && selItem.id === it.id;
+        return '<button class="dot" style="left:' + ((it.size - xMin) / (xMax - xMin) * 100).toFixed(1) + '%;top:' + topOf(it.disc) + '%;background:' + (deal ? '#C2410C' : '#fff') + ';border:2px solid ' + (on ? '#15171A' : (deal ? '#C2410C' : '#1D4ED8')) + '" data-act="sel" data-val="' + it.id + '" aria-label="' + esc(it.name) + ' 할인율 ' + Math.round(it.disc * 100) + '%"></button>';
+      }).join('') + '</div>' +
+      '<div class="muted" style="display:flex;justify-content:space-between;font-size:11px;margin-left:36px"><span>' + Math.round(xMin) + '평</span><span>' + (type === 'apt' ? '공급면적 →' : '대지면적 →') + '</span><span>' + Math.round(xMax) + '평</span></div></section>');
+
+    // 상세 카드
+    if (selItem) {
+      var it = selItem;
+      h.push('<section class="card" style="border:2px solid #1E3A8A;gap:14px">');
+      h.push('<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="pill" style="background:#E0E7FF;color:#1E3A8A">' + it.src + '</span><span class="pill" style="' + SAFE[it.safety] + '">권리 ' + it.safety + '</span>' + (it.disc >= 0.2 ? '<span class="pill" style="background:#C2410C;color:#fff">특가</span>' : '') + '</div><h2 style="font-size:19px">' + esc(it.name) + '</h2><span class="muted" style="font-size:13px">' + it.regionName + ' · 입찰일 ' + it.bid + '</span></div>');
+      h.push('<div style="display:flex;gap:12px;flex-wrap:wrap"><div class="box"><span class="muted" style="font-size:12px">최저 입찰가</span><span style="font-size:18px;font-weight:700">' + money(it.min) + '</span></div><div class="box"><span class="muted" style="font-size:12px">실거래 시세</span><span style="font-size:18px;font-weight:700">' + money(it.market) + '</span></div><div class="box" style="flex-basis:100px"><span class="muted" style="font-size:12px">할인율</span><span style="font-size:18px;font-weight:700;color:' + discColor(it.disc) + '">' + discText(it.disc) + '</span></div></div>');
+      h.push('<dl class="kv"><dt class="muted">면적</dt><dd>' + esc(it.sizeLabel) + '</dd><dt class="muted">층</dt><dd>' + it.floor + '</dd><dt class="muted">집 상태</dt><dd>' + it.cond + '</dd><dt class="muted">이사 가능</dt><dd>' + it.move + '</dd></dl>');
+      h.push('<div style="display:flex;flex-direction:column;gap:6px"><h3>경매 안전성 점검 <span class="muted" style="font-weight:400;font-size:12px">서류 분석 결과 (예시)</span></h3><ul style="margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:3px">' + NOTES[it.safety].map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>');
+      h.push('<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #E5E7EB;padding-top:12px"><h3>소요 현금 · 대출 · 이자</h3>');
+      if (type === 'apt') {
+        var price = it.min;
+        var cap = price <= 150000 ? 60000 : price <= 250000 ? 40000 : 20000;
+        var ltv = state.holder === 'add' ? 0 : 0.4;
+        var amount = Math.min(Math.round(price * ltv / 100) * 100, cap);
+        var r = state.rate / 100 / 12, n = 360;
+        var monthly = amount ? amount * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : 0;
+        var cash = price - amount;
+        h.push('<div class="row" style="gap:6px">' + [['none', '무주택'], ['sell', '1주택 · 기존 집 처분'], ['add', '1주택 · 추가 구입']].map(function (x) { return chip(x[1], state.holder === x[0], 'holder', x[0]); }).join('') + '</div>');
+        h.push('<div class="row" style="gap:6px"><span class="muted" style="font-size:12px">금리</span>' + [4.5, 5, 5.5].map(function (v) { return chip('연 ' + v.toFixed(1) + '%', state.rate === v, 'rate', v); }).join('') + '</div>');
+        h.push('<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#E5E7EB" aria-hidden="true"><div style="width:' + (cash / price * 100).toFixed(1) + '%;background:#1E3A8A"></div><div style="width:' + (amount / price * 100).toFixed(1) + '%;background:#93B4F5"></div></div>');
+        h.push('<dl class="kv" style="grid-template-columns:120px minmax(0,1fr)"><dt class="muted">필요한 현금</dt><dd style="font-weight:700;color:#1E3A8A">' + money(cash) + '</dd><dt class="muted">대출 가능액</dt><dd>' + (amount ? money(amount) : '대출 불가') + '</dd><dt class="muted">월 상환액</dt><dd>' + (amount ? '약 ' + Math.round(monthly).toLocaleString('ko-KR') + '만 원' : '-') + '</dd><dt class="muted">30년 총이자</dt><dd>' + (amount ? '약 ' + money(Math.round((monthly * n - amount) / 100) * 100) : '-') + '</dd></dl>');
+        h.push('<p class="muted" style="margin:0;font-size:12px">' + (state.holder === 'add' ? '규제지역에서 집을 팔지 않고 추가로 사면 주택담보대출을 받을 수 없어요.' : 'LTV 40%, 가격 구간별 한도 ' + short(cap) + ' 원 기준이에요.') + ' 취득세·중개보수 등 부대비용은 별도예요. 최종 한도는 은행 심사로 정해져요.</p>');
+      } else {
+        h.push('<p style="margin:0;font-size:13px;color:#2B2F36">통건물은 주택담보대출이 아니라 사업자대출 기준이 적용돼요. 은행에서 받은 한도와 금리를 입력하면 필요한 현금과 이자를 계산해 드려요.</p>');
+      }
+      h.push('</div><div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid #E5E7EB;padding-top:12px;font-size:13px"><h3>문의</h3><span>' + (it.src === '법원경매' ? '담당 법원 경매계 · 사건 공고 링크 (예시)' : '온비드 공고 · 한국자산관리공사 (예시)') + '</span></div></section>');
+    }
+    h.push('</div></div>');
+    document.getElementById('app').innerHTML = h.join('');
+  }
+
+  // ---------- 클릭 처리 ----------
+  document.getElementById('app').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), val = b.getAttribute('data-val');
+    if (act === 'region') { state.region = val; state.size = null; state.price = null; state.sel = null; }
+    else if (act === 'type') { state.type = val; state.size = null; state.price = null; state.sel = null; }
+    else if (act === 'size') { state.size = val || null; state.sel = null; }
+    else if (act === 'price') { state.price = val || null; state.sel = null; }
+    else if (act === 'cell') {
+      var p = val.split('|');
+      if (state.size === p[0] && state.price === p[1]) { state.size = null; state.price = null; }
+      else { state.size = p[0]; state.price = p[1]; }
+      state.sel = null;
+    }
+    else if (act === 'sel') { state.sel = val; }
+    else if (act === 'holder') { state.holder = val; }
+    else if (act === 'rate') { state.rate = parseFloat(val); }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
