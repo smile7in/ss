@@ -2,11 +2,13 @@
 """국토교통부 아파트 매매 실거래가를 받아 화면용 파일(data/trades.js)로 정리합니다.
 
 쓰는 법
-  python3 fetch_trades.py            실제 데이터 받기 (환경 변수 DATA_GO_KR_KEY 필요)
+  python3 fetch_trades.py            실제 데이터 받기 (인증키 필요)
   python3 fetch_trades.py --check    인증키가 되는지 1번만 호출해 보기
   python3 fetch_trades.py --sample   인증키 없이 예시 데이터 만들기
 
-인증키는 환경 변수로만 읽습니다. 코드, 결과 파일, 오류 메시지에 남기지 않습니다.
+인증키는 이 폴더의 인증키.txt 또는 환경 변수 DATA_GO_KR_KEY에서 읽습니다.
+인증키.txt는 .gitignore에 있어 커밋되지 않습니다. 결과 파일과 오류 메시지에도 키를 남기지 않습니다.
+공공데이터 서버는 해외 접속을 막는 것으로 보여, 한국에서 접속하는 컴퓨터에서 실행해야 합니다.
 받은 원본은 .cache 폴더에 달별로 저장해, 다시 실행하면 최근 달만 새로 받습니다.
 """
 import argparse
@@ -27,6 +29,7 @@ from pathlib import Path
 URL = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev"
 KEY_NAME = "DATA_GO_KR_KEY"
 HERE = Path(__file__).resolve().parent
+KEY_FILE = HERE / "인증키.txt"
 CACHE = HERE / ".cache"
 OUT = HERE / "data" / "trades.js"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -67,6 +70,13 @@ PANGYO = {"판교동", "삼평동", "백현동", "운중동"}
 
 class ApiError(Exception):
     pass
+
+
+def read_key():
+    key = os.environ.get(KEY_NAME, "")
+    if not key and KEY_FILE.exists():
+        key = KEY_FILE.read_text(encoding="utf-8-sig")
+    return re.sub(r"\s", "", key)
 
 
 def region_of(code, dong):
@@ -303,9 +313,9 @@ def main():
         print(f"예시 데이터를 만들었습니다: {OUT}")
         return
 
-    key = re.sub(r"\s", "", os.environ.get(KEY_NAME, ""))
+    key = read_key()
     if not key:
-        sys.exit(f"인증키가 없습니다. 환경 변수 {KEY_NAME}에 공공데이터포털 인증키를 넣어 주세요.")
+        sys.exit(f"인증키가 없습니다. {KEY_FILE} 파일에 공공데이터포털 인증키를 붙여 넣고 저장해 주세요.")
 
     def get(code, month, page):
         return request_page(key, code, month, page)

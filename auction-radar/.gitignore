@@ -2,3 +2,4 @@
 .env
 *.tmp
 __pycache__/
+인증키.txt

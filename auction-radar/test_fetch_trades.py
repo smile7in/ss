@@ -1,8 +1,10 @@
 """실행: python3 -m unittest (auction-radar 폴더에서). 인터넷과 인증키가 필요 없습니다."""
 import datetime as dt
 import io
+import tempfile
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
 import fetch_trades as ft
@@ -73,6 +75,14 @@ class Tests(unittest.TestCase):
                 ft.request_page("SECRET", "11710", "202612", 1)
         self.assertNotIn("SECRET", str(caught.exception))
         self.assertTrue(caught.exception.__suppress_context__)
+
+    def test_key_from_file(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict("os.environ", {ft.KEY_NAME: ""}):
+            path = Path(folder) / "인증키.txt"
+            with mock.patch.object(ft, "KEY_FILE", path):
+                self.assertEqual(ft.read_key(), "")
+                path.write_text("\ufeffab+c==\r\n", encoding="utf-8")
+                self.assertEqual(ft.read_key(), "ab+c==")
 
     def test_both_key_shapes_send_the_same(self):
         sent = []
